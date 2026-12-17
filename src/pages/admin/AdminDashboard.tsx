@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { AdminSidebar, AdminTab } from "./components/AdminSidebar";
 import { AdminHeader } from "./components/AdminHeader";
 import { DashboardOverviewTab } from "./components/DashboardOverviewTab";
+import { WebsitePagesTab } from "./components/WebsitePagesTab";
 import { HomepageHeroTab } from "./components/HomepageHeroTab";
 import { StoriesTab } from "./components/StoriesTab";
 import { GalleryTab } from "./components/GalleryTab";
@@ -16,8 +17,7 @@ import { TestimonialsTab } from "./components/TestimonialsTab";
 import { SettingsTab } from "./components/SettingsTab";
 import { InquiriesTab } from "./components/InquiriesTab";
 import { CloudSyncTab } from "./components/CloudSyncTab";
-import { Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
 
 const AdminDashboard: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,40 +48,42 @@ const AdminDashboard: React.FC = () => {
     switch (tab) {
       case "dashboard":
         return "Dashboard";
+      case "pages":
+        return "Website Pages";
       case "hero":
-        return "Homepage Hero";
+        return "Home Banner";
       case "stories":
         return "Stories";
       case "gallery":
-        return "Gallery";
+        return "Photo Gallery";
       case "programs":
         return "Programs";
       case "centers":
         return "Learning Centers";
       case "events":
-        return "Events & Health Camps";
+        return "Events & Camps";
       case "team":
-        return "Team Members";
+        return "Team & Mentors";
       case "reports":
         return "Annual Reports";
       case "stats":
-        return "Impact Stats";
+        return "Impact Numbers";
       case "testimonials":
         return "Testimonials";
       case "settings":
-        return "Site Settings";
+        return "Website & Bank Info";
       case "inquiries":
-        return "Inquiries & Submissions";
+        return "Messages & Volunteers";
       case "sync":
-        return "Backups & Cloud";
+        return "Backup & Restore";
       default:
         return "Dashboard";
     }
   };
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-[#fafaf9] text-stone-900 flex flex-col md:flex-row antialiased">
-      {/* Desktop Sidebar - Static Fixed on Left */}
+    <div className="h-screen w-full overflow-hidden bg-[#F7F9F8] text-secondary flex flex-col md:flex-row antialiased">
+      {/* Desktop Sidebar */}
       <div className="hidden md:flex h-full shrink-0">
         <AdminSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
       </div>
@@ -90,19 +92,19 @@ const AdminDashboard: React.FC = () => {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-secondary/40 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-64 max-w-[85vw] h-full bg-white flex flex-col shadow-xl border-r border-stone-200">
+          <div className="relative z-10 w-72 max-w-[85vw] h-full bg-white flex flex-col shadow-xl border-r border-slate-200">
             <div className="absolute top-3.5 right-3.5 z-30">
-              <Button
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-stone-400 hover:text-stone-700 h-8 w-8 p-0 rounded-md hover:bg-stone-100"
+                aria-label="Close navigation"
+                className="text-slate-500 hover:text-secondary h-9 w-9 rounded-xl hover:bg-slate-100 flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
-              </Button>
+              </button>
             </div>
             <AdminSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
           </div>
@@ -110,25 +112,16 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <div ref={mainContentRef} className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto bg-[#fafaf9]">
-        {/* Mobile Header trigger */}
-        <div className="md:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-stone-200 shrink-0 sticky top-0 z-30">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setMobileMenuOpen(true)}
-            className="text-stone-700 p-1 h-8 w-8 rounded-md hover:bg-stone-100"
-          >
-            <Menu className="w-4 h-4" />
-          </Button>
-          <span className="text-xs font-semibold tracking-tight text-stone-900">SUHRID Admin</span>
-          <div className="w-8" />
-        </div>
+      <div ref={mainContentRef} className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto bg-[#F7F9F8]">
+        <AdminHeader
+          activeTabTitle={getTabTitle(activeTab)}
+          onNavigateHome={activeTab !== "dashboard" ? () => handleSelectTab("dashboard") : undefined}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        />
 
-        <AdminHeader activeTabTitle={getTabTitle(activeTab)} />
-
-        <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-5 sm:p-6 md:p-8 max-w-6xl w-full mx-auto">
           {activeTab === "dashboard" && <DashboardOverviewTab onNavigateTab={handleSelectTab} />}
+          {activeTab === "pages" && <WebsitePagesTab />}
           {activeTab === "hero" && <HomepageHeroTab />}
           {activeTab === "stories" && <StoriesTab />}
           {activeTab === "gallery" && <GalleryTab />}
@@ -137,7 +130,7 @@ const AdminDashboard: React.FC = () => {
           {activeTab === "events" && <EventsTab />}
           {activeTab === "team" && <TeamTab />}
           {activeTab === "reports" && <ReportsTab />}
-          {activeTab === "stats" && <StatsHeroTab onNavigateHero={() => handleSelectTab("hero")} />}
+          {activeTab === "stats" && <StatsHeroTab />}
           {activeTab === "testimonials" && <TestimonialsTab />}
           {activeTab === "settings" && <SettingsTab />}
           {activeTab === "inquiries" && <InquiriesTab />}

@@ -1,167 +1,161 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Facebook, Instagram, Linkedin, Twitter, ShieldCheck } from "lucide-react";
+import { Facebook, Instagram, Linkedin, ArrowUpRight } from "lucide-react";
+import { XLogo } from "@/components/icons/XLogo";
 import { useCMS } from "@/context/CMSContext";
 
 export const Footer: React.FC = () => {
-  const { siteSettings } = useCMS();
+  const { siteSettings, siteContent, programs } = useCMS();
+  const ch = siteContent.chrome;
+  const siteName = siteSettings.siteName || "SUHRID";
+  const contactEmail = siteSettings.contactEmail || "contact@suhrid.org";
+  const contactPhone = siteSettings.contactPhone || "+91 97327 34055";
+  const address = siteSettings.address || "Midnapore & Kolkata, West Bengal, India";
+
+  const socialItems = [
+    { Icon: Facebook, label: "Facebook", href: ch.socialLinks.facebook },
+    { Icon: Instagram, label: "Instagram", href: ch.socialLinks.instagram },
+    { Icon: Linkedin, label: "LinkedIn", href: ch.socialLinks.linkedin },
+    { Icon: XLogo, label: "X", href: ch.socialLinks.twitter },
+  ].filter((item) => Boolean(item.href));
 
   return (
-    <footer className="bg-secondary text-white border-t border-white/5">
-      <div className="container mx-auto px-6 md:px-10 py-20 md:py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-          {/* Brand Column */}
-          <div className="lg:col-span-5 space-y-6">
-            <Link to="/" className="inline-block group">
-              {siteSettings.siteLogo ? (
-                <img
-                  src={siteSettings.siteLogo}
-                  alt={siteSettings.siteName || "SUHRID"}
-                  className="h-10 w-auto max-w-[160px] object-contain mb-3 brightness-0 invert"
-                />
-              ) : null}
-              <span className="text-4xl md:text-5xl font-black tracking-tightest text-white leading-none group-hover:text-primary transition-colors block">
-                {siteSettings.siteName || "SUHRID"}
+    <footer className="bg-[#0B121E] text-slate-300 border-t border-white/10">
+      <div className="container mx-auto px-6 md:px-10 pt-12 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-10 border-b border-white/10">
+          {/* Brand */}
+          <div className="lg:col-span-5 space-y-4">
+            <Link to="/" className="inline-flex items-center gap-3 group">
+              <img
+                src={siteSettings.siteLogo || "/logo.png"}
+                alt={siteName}
+                className="h-10 w-10 object-contain shrink-0"
+              />
+              <span className="text-xl font-poppins font-semibold tracking-tight text-white group-hover:text-emerald-300 transition-colors">
+                {siteName}
               </span>
-              <div className="h-1 w-12 bg-primary mt-3 group-hover:w-20 transition-all duration-500" />
             </Link>
 
-            <p className="text-xl md:text-2xl font-medium tracking-tight text-white/80 max-w-sm leading-snug">
-              {siteSettings.siteTagline || "Sharing happiness to create an empowered, self-reliant rural world."}
+            <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
+              {siteSettings.siteTagline ||
+                "Sharing happiness to create an empowered, self-reliant rural world."}
             </p>
 
-            <p className="text-xs text-white/40 font-medium uppercase tracking-widest">
-              Chirosuhrid Social Welfare Society • Regd. NGO
-            </p>
+            <p className="text-xs text-slate-500">{ch.footerRegdLine}</p>
 
-            <div className="flex items-center gap-3 pt-2">
-              {[
-                { Icon: Facebook, label: "Facebook", href: "https://facebook.com" },
-                { Icon: Instagram, label: "Instagram", href: "https://instagram.com" },
-                { Icon: Linkedin, label: "LinkedIn", href: "https://linkedin.com" },
-                { Icon: Twitter, label: "Twitter", href: "https://twitter.com" },
-              ].map(({ Icon, label, href }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-10 w-10 rounded-full border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:border-primary hover:bg-primary/10 transition-all"
-                  aria-label={label}
-                >
-                  <Icon size={16} />
-                </a>
-              ))}
-            </div>
+            {socialItems.length > 0 && (
+              <div className="flex items-center gap-4 pt-1">
+                {socialItems.map(({ Icon, label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-slate-400 hover:text-white transition-colors"
+                    aria-label={label}
+                  >
+                    <Icon className="w-4 h-4 stroke-[1.5]" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Navigation Columns */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-10">
-            {/* Column 1: Organisation */}
-            <div className="space-y-5">
-              <span className="text-[11px] font-black uppercase tracking-[0.35em] text-primary block">
-                Organisation
-              </span>
-              <ul className="space-y-3.5 text-sm text-white/50 font-medium">
+          {/* Minimal Link Columns */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+            <div className="space-y-3">
+              <h3 className="text-xs font-poppins font-semibold text-white">
+                {ch.footerCol1Title}
+              </h3>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <Link to="/about" className="hover:text-white transition-colors">
-                    Our Story
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/about/manifesto" className="hover:text-white transition-colors">
-                    Manifesto
+                    About Us
                   </Link>
                 </li>
                 <li>
                   <Link to="/impact" className="hover:text-white transition-colors">
-                    Verified Impact
+                    Impact
                   </Link>
                 </li>
                 <li>
                   <Link to="/centers" className="hover:text-white transition-colors">
-                    Learning Centers
+                    Centers
                   </Link>
                 </li>
                 <li>
                   <Link to="/stories" className="hover:text-white transition-colors">
-                    Stories of Hope
+                    Stories
                   </Link>
                 </li>
                 <li>
                   <Link to="/events" className="hover:text-white transition-colors">
-                    Events & Camps
+                    Events
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/volunteer" className="hover:text-white transition-colors">
+                    Volunteer
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 2: Programs */}
-            <div className="space-y-5">
-              <span className="text-[11px] font-black uppercase tracking-[0.35em] text-primary block">
-                Programs
-              </span>
-              <ul className="space-y-3.5 text-sm text-white/50 font-medium">
-                <li>
-                  <Link to="/programs" className="hover:text-white transition-colors">
-                    SUGYAN (Education)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/programs" className="hover:text-white transition-colors">
-                    SRICHARANESHU (Health)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/programs" className="hover:text-white transition-colors">
-                    UNMESH (Youth)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/programs" className="hover:text-white transition-colors">
-                    SUHRID SWANIRBHAR
-                  </Link>
-                </li>
+            <div className="space-y-3">
+              <h3 className="text-xs font-poppins font-semibold text-white">
+                {ch.footerCol2Title}
+              </h3>
+              <ul className="space-y-2 text-sm text-slate-400">
+                {programs.slice(0, 4).map((prog, idx) => (
+                  <li key={prog.id || idx}>
+                    <Link
+                      to={prog.href || "/programs"}
+                      className="hover:text-white transition-colors"
+                    >
+                      {prog.title}
+                    </Link>
+                  </li>
+                ))}
                 <li>
                   <Link to="/gallery" className="hover:text-white transition-colors">
-                    Photo Gallery
+                    Gallery
                   </Link>
                 </li>
                 <li>
-                  <Link to="/donate" className="text-primary hover:text-primary-light font-bold transition-colors">
-                    Support Our Mission &rarr;
+                  <Link
+                    to="/donate"
+                    className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
+                  >
+                    {ch.footerSupportLinkText} &rarr;
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 3: Contact */}
-            <div className="space-y-5 col-span-2 sm:col-span-1">
-              <span className="text-[11px] font-black uppercase tracking-[0.35em] text-primary block">
-                Contact
-              </span>
-              <div className="space-y-3.5 text-sm">
-                <p className="text-white/50 font-medium leading-relaxed">
-                  {siteSettings.address || "Midnapore & Kolkata, West Bengal, India"}
-                </p>
-
+            <div className="space-y-3 col-span-2 sm:col-span-1">
+              <h3 className="text-xs font-poppins font-semibold text-white">
+                {ch.footerCol3Title}
+              </h3>
+              <div className="space-y-2 text-sm text-slate-400">
+                <p className="leading-relaxed">{address}</p>
                 <a
-                  href={`mailto:${siteSettings.contactEmail || "contact@suhrid.org"}`}
-                  className="block font-semibold text-white/90 hover:text-primary transition-colors truncate"
+                  href={`mailto:${contactEmail}`}
+                  className="block text-slate-200 hover:text-emerald-300 transition-colors truncate"
                 >
-                  {siteSettings.contactEmail || "contact@suhrid.org"}
+                  {contactEmail}
                 </a>
-
-                <p className="text-white/50 font-medium">
-                  {siteSettings.contactPhone || "+91 97327 34055"}
-                </p>
-
+                <a
+                  href={`tel:${contactPhone.replace(/[^0-9+]/g, "")}`}
+                  className="block hover:text-white transition-colors tabular-nums"
+                >
+                  {contactPhone}
+                </a>
                 {siteSettings.whatsapp && (
                   <a
                     href={`https://wa.me/${siteSettings.whatsapp.replace(/[^0-9]/g, "")}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-semibold pt-1"
+                    className="inline-block text-xs text-emerald-400 hover:text-emerald-300 pt-0.5 transition-colors"
                   >
                     WhatsApp Helpline &rarr;
                   </a>
@@ -171,40 +165,30 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-20 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-xs">
-          <div className="flex flex-wrap items-center gap-4 text-center md:text-left">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">
-              &copy; {new Date().getFullYear()} {siteSettings.siteName || "SUHRID"}. All rights reserved.
-            </p>
-            <span className="hidden md:inline text-white/10">•</span>
-            <span className="text-[10px] text-white/20 uppercase tracking-wider">
-              80G Certified Non-Profit
-            </span>
-          </div>
+        {/* Bottom Line */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <span>
+            &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
+          </span>
 
           <div className="flex items-center gap-4">
-            <Link
-              to="/admin"
-              className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 hover:text-primary transition-colors flex items-center gap-1.5 border border-white/10 hover:border-primary/30 px-2.5 py-1 rounded-full transition-all"
-            >
-              <ShieldCheck size={12} className="text-primary" />
-              <span>Admin</span>
+            <Link to="/admin" className="text-slate-400 hover:text-white transition-colors">
+              Staff Portal
             </Link>
-
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-white/30">
-              <span>Crafted with</span>
-              <span className="text-primary">❤️</span>
-              <span>by</span>
-              <a
-                href="https://www.instagram.com/aslisubha/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-white hover:text-primary transition-colors hover:scale-105 transition-transform"
-              >
+            <span className="text-white/15">&middot;</span>
+            <a
+              href="https://www.instagram.com/aslisubha/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-200 transition-colors"
+              aria-label="Crafted by eZ!o"
+            >
+              <span>Crafted by</span>
+              <span className="font-poppins font-medium text-slate-200 group-hover:text-emerald-300 underline decoration-white/20 underline-offset-4 group-hover:decoration-emerald-400/60 transition-colors">
                 eZ!o
-              </a>
-            </div>
+              </span>
+              <ArrowUpRight className="w-3.5 h-3.5 stroke-[1.5] text-slate-500 group-hover:text-emerald-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
           </div>
         </div>
       </div>

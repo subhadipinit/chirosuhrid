@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, ArrowRight, Instagram, Twitter, Facebook, ExternalLink } from "lucide-react";
+import { Menu, X, ArrowRight, Instagram, Facebook, ExternalLink } from "lucide-react";
+import { XLogo } from "@/components/icons/XLogo";
 import { Button } from "@/components/ui/button";
 import {
   NavigationMenu,
@@ -10,7 +11,6 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { navigationData, mobileNavigationData } from "@/data/navigation";
 import { useCMS } from "@/context/CMSContext";
 
 interface HeaderProps {
@@ -18,7 +18,38 @@ interface HeaderProps {
 }
 
 export const Header = ({ isLight = false }: HeaderProps) => {
-  const { siteSettings } = useCMS();
+  const { siteSettings, siteContent } = useCMS();
+  const ch = siteContent.chrome;
+  const dynamicNav = [
+    { title: ch.navAboutLabel, href: "/about" },
+    {
+      title: ch.navWorkLabel,
+      items: [
+        { title: ch.navProgramsTitle, href: "/programs", description: ch.navProgramsDesc },
+        { title: ch.navImpactTitle, href: "/impact", description: ch.navImpactDesc },
+        { title: ch.navCentersTitle, href: "/centers", description: ch.navCentersDesc },
+        { title: ch.navEventsTitle, href: "/events", description: ch.navEventsDesc },
+      ],
+    },
+    { title: ch.navStoriesLabel, href: "/stories" },
+    { title: ch.navGalleryLabel, href: "/gallery" },
+    { title: ch.navContactLabel, href: "/contact" },
+  ];
+  const dynamicMobileNav = [
+    { group: "About", items: [{ title: ch.navAboutLabel, href: "/about" }] },
+    {
+      group: "Our Work",
+      items: [
+        { title: ch.navProgramsTitle, href: "/programs" },
+        { title: ch.navImpactTitle, href: "/impact" },
+        { title: ch.navCentersTitle, href: "/centers" },
+        { title: ch.navEventsTitle, href: "/events" },
+        { title: ch.navStoriesLabel, href: "/stories" },
+        { title: ch.navGalleryLabel, href: "/gallery" },
+      ],
+    },
+    { group: "Connect", items: [{ title: ch.navContactLabel, href: "/contact" }] },
+  ];
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -70,7 +101,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
           {/* Desktop Navigation */}
           <NavigationMenu className="hidden lg:flex" delayDuration={0}>
             <NavigationMenuList className="gap-1">
-              {navigationData.map((item, index) => (
+              {dynamicNav.map((item, index) => (
                 <NavigationMenuItem key={index}>
                   {"items" in item ? (
                     <>
@@ -81,15 +112,15 @@ export const Header = ({ isLight = false }: HeaderProps) => {
                         <div className="flex w-[600px] overflow-hidden">
                           <div className="w-1/3 bg-secondary p-8 text-white flex flex-col justify-between">
                             <div>
-                              <span className="text-[9px] font-black uppercase tracking-widest text-primary mb-4 block">Focus Areas</span>
-                              <h4 className="text-xl font-black tracking-tightest leading-tight mb-4">Empowering <br />Communities</h4>
+                              <span className="text-[9px] font-black uppercase tracking-widest text-primary mb-4 block">{ch.dropdownEyebrow}</span>
+                              <h4 className="text-xl font-black tracking-tightest leading-tight mb-4">{ch.dropdownTitle}</h4>
                               <p className="text-[11px] font-medium text-white/50 leading-relaxed">
-                                Seven core programs focused on sustainable development and compassionate service.
+                                {ch.dropdownDescription}
                               </p>
                             </div>
                             <div className="pt-8 border-t border-white/10">
                               <Link to="/programs" className="text-[9px] font-black uppercase tracking-widest text-white hover:text-primary transition-colors flex items-center gap-2">
-                                See all initiatives <ArrowRight size={12} />
+                                {ch.dropdownFooterText} <ArrowRight size={12} />
                               </Link>
                             </div>
                           </div>
@@ -135,7 +166,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
 
           <div className="hidden lg:flex items-center gap-6">
             <Button variant="default" size="sm" className="px-8 font-bold bg-primary hover:bg-primary-dark text-white rounded-full transition-all" asChild>
-              <Link to="/donate">Donate Now</Link>
+              <Link to={ch.headerDonateHref || "/donate"}>{ch.headerDonateText}</Link>
             </Button>
           </div>
 
@@ -180,7 +211,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
 
             <div className="flex-1 overflow-y-auto px-6 py-12">
               <div className="space-y-10">
-                {mobileNavigationData.map((group, index) => (
+                {dynamicMobileNav.map((group, index) => (
                   <div key={index} className="space-y-6">
                     <span className="text-[10px] font-black text-primary tracking-[0.4em] uppercase">{group.group}</span>
                     <div className="grid gap-5">
@@ -205,7 +236,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
             <div className="p-8 bg-[#F9FAFB] space-y-8 shrink-0 border-t border-secondary/5">
               <div className="flex gap-4">
                 <Button variant="default" size="default" className="flex-1 h-14 bg-primary text-white font-black uppercase tracking-widest text-[11px] rounded-2xl shadow-xl shadow-primary/20" asChild onClick={() => setMobileMenuOpen(false)}>
-                  <Link to="/donate">Donate Now</Link>
+                  <Link to={ch.headerDonateHref || "/donate"}>{ch.headerDonateText}</Link>
                 </Button>
                 <Button variant="default" size="default" className="flex-1 h-14 bg-secondary text-white font-black uppercase tracking-widest text-[11px] rounded-2xl shadow-xl transition-all" asChild onClick={() => setMobileMenuOpen(false)}>
                   <Link to="/volunteer">Volunteer</Link>
@@ -214,9 +245,39 @@ export const Header = ({ isLight = false }: HeaderProps) => {
               
               <div className="flex items-center justify-between pt-4 pb-2">
                 <div className="flex gap-8">
-                  <Instagram size={22} className="text-secondary/40" />
-                  <Twitter size={22} className="text-secondary/40" />
-                  <Facebook size={22} className="text-secondary/40" />
+                  {ch.socialLinks.instagram && (
+                    <a
+                      href={ch.socialLinks.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Instagram"
+                      className="text-secondary/50 hover:text-primary transition-colors"
+                    >
+                      <Instagram size={22} />
+                    </a>
+                  )}
+                  {ch.socialLinks.twitter && (
+                    <a
+                      href={ch.socialLinks.twitter}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="X"
+                      className="text-secondary/50 hover:text-primary transition-colors"
+                    >
+                      <XLogo size={20} />
+                    </a>
+                  )}
+                  {ch.socialLinks.facebook && (
+                    <a
+                      href={ch.socialLinks.facebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Facebook"
+                      className="text-secondary/50 hover:text-primary transition-colors"
+                    >
+                      <Facebook size={22} />
+                    </a>
+                  )}
                 </div>
                 <span className="text-[9px] font-black text-secondary/30 uppercase tracking-widest">
                   est. 2016

@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { useCMS } from "@/context/CMSContext";
 import { Program } from "@/data/programs";
-import { uploadMediaToSupabase } from "@/lib/supabase";
-import { Plus, Edit2, Trash2, GraduationCap, Check, UploadCloud } from "lucide-react";
+import { Plus, Edit2, Trash2, GraduationCap, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,29 +14,43 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLS,
+  ADMIN_INPUT_CLS,
+  ADMIN_TEXTAREA_CLS,
+} from "./adminStyles";
+import {
+  AdminConfirmDialog,
+  AdminImageUploadField,
+  AdminPageHeader,
+  AdminPageLinkSelect,
+} from "./AdminUI";
 
 export const ProgramsTab: React.FC = () => {
   const { programs, addProgram, updateProgram, deleteProgram } = useCMS();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
-  // Form State
   const [title, setTitle] = useState("");
   const [label, setLabel] = useState("");
   const [metric, setMetric] = useState("");
   const [description, setDescription] = useState("");
   const [image, setImage] = useState("");
   const [href, setHref] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
 
   const handleOpenAddModal = () => {
     setEditingProgram(null);
     setTitle("");
-    setLabel("EDUCATION");
+    setLabel("Education");
     setMetric("");
     setDescription("");
-    setImage("https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=1170&auto=format&fit=crop");
+    setImage(
+      "https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=1170&auto=format&fit=crop"
+    );
     setHref("/programs");
     setIsModalOpen(true);
   };
@@ -45,7 +58,7 @@ export const ProgramsTab: React.FC = () => {
   const handleOpenEditModal = (prog: Program) => {
     setEditingProgram(prog);
     setTitle(prog.title);
-    setLabel(prog.label || "EDUCATION");
+    setLabel(prog.label || "Education");
     setMetric(prog.metric || "");
     setDescription(prog.description);
     setImage(prog.image || "");
@@ -53,33 +66,10 @@ export const ProgramsTab: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    const uploadedUrl = await uploadMediaToSupabase(file);
-    setIsUploading(false);
-
-    if (uploadedUrl) {
-      setImage(uploadedUrl);
-      toast.success("Image uploaded successfully");
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setImage(reader.result);
-          toast.info("Image loaded locally");
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleSaveProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) {
-      toast.error("Please provide Title and Description");
+      toast.error("Please enter Program Name and Description");
       return;
     }
 
@@ -105,98 +95,83 @@ export const ProgramsTab: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  const handleDelete = async (id: string, progTitle: string) => {
-    if (window.confirm(`Delete program "${progTitle}"?`)) {
-      await deleteProgram(id);
-    }
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteProgram(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Programs & Pillars</h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Flagship welfare initiatives, reach metrics, and community program descriptions
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Our Programs"
+        countLabel={`${programs.length} programs`}
+        description="Update your main NGO programs, reach numbers, and descriptions shown on the website"
+        actions={
+          <Button onClick={handleOpenAddModal} className={ADMIN_BTN_PRIMARY}>
+            <Plus className="w-4 h-4 stroke-[2]" />
+            <span>Add Program</span>
+          </Button>
+        }
+      />
 
-        <Button
-          onClick={handleOpenAddModal}
-          className="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs shadow-2xs gap-1.5 shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5 stroke-[1.8]" />
-          <span>Add Program</span>
-        </Button>
-      </div>
-
-      {/* Programs Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {programs.map((prog, idx) => (
           <div
             key={prog.id || `prog-${idx}`}
-            className="rounded-lg border border-stone-200/80 bg-white shadow-2xs hover:border-stone-300 transition-colors overflow-hidden flex flex-col justify-between"
+            className={`${ADMIN_CARD_CLS} hover:border-primary/40 transition-colors overflow-hidden flex flex-col justify-between`}
           >
             <div>
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
                 {prog.image ? (
-                  <img
-                    src={prog.image}
-                    alt={prog.title}
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={prog.image} alt={prog.title} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400">
+                  <div className="w-full h-full flex items-center justify-center bg-emerald-50/40 text-primary">
                     <GraduationCap className="w-10 h-10 stroke-[1.6]" />
                   </div>
                 )}
 
-                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-stone-900 text-white">
-                    {prog.label || "PROGRAM"}
+                <div className="absolute top-3 left-3 flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-primary text-white shadow-sm">
+                    {prog.label || "Program"}
                   </span>
                   {prog.metric && (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-white text-stone-800 border border-stone-200">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-white/95 text-secondary border border-slate-200/80">
                       {prog.metric}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="p-4 space-y-2">
-                <h3 className="text-sm font-semibold text-stone-900 leading-snug">
+              <div className="p-5 space-y-2.5">
+                <h3 className="text-base font-poppins font-semibold text-secondary leading-snug">
                   {prog.title}
                 </h3>
-                <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
+                <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-3 leading-relaxed">
                   {prog.description}
                 </p>
-                {prog.href && (
-                  <span className="text-[11px] font-mono text-stone-400 block pt-1">
-                    Route: {prog.href}
-                  </span>
-                )}
               </div>
             </div>
 
-            <div className="p-2.5 px-4 bg-stone-50/60 border-t border-stone-100 flex items-center justify-end gap-1.5">
+            <div className="p-3.5 px-5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2">
               <Button
+                type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => handleOpenEditModal(prog)}
-                className="h-7.5 px-2.5 rounded-md border-stone-200 bg-white hover:bg-stone-50 text-xs font-medium text-stone-700 shadow-none gap-1.5"
+                className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:border-primary/40 hover:bg-emerald-50/40 text-xs font-medium text-secondary normal-case tracking-normal shadow-none gap-1.5"
               >
-                <Edit2 className="w-3 h-3 stroke-[1.6]" />
-                Edit
+                <Edit2 className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
+                <span>Edit Program</span>
               </Button>
               {prog.id && (
                 <button
                   type="button"
-                  onClick={() => handleDelete(prog.id!, prog.title)}
-                  className="w-7.5 h-7.5 rounded-md flex items-center justify-center text-stone-400 hover:text-rose-700 hover:bg-rose-50 transition-colors"
+                  onClick={() => setDeleteTarget({ id: prog.id!, title: prog.title })}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors"
                   title="Delete program"
+                  aria-label={`Delete ${prog.title}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
+                  <Trash2 className="w-4 h-4 stroke-[1.7]" />
                 </button>
               )}
             </div>
@@ -204,91 +179,65 @@ export const ProgramsTab: React.FC = () => {
         ))}
       </div>
 
-      {/* Edit / Add Modal */}
+      {/* Add / Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg bg-white border border-stone-200/80 text-stone-900 rounded-lg shadow-lg p-5 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg bg-white border border-slate-200 text-secondary rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold text-stone-900">
-              {editingProgram ? "Edit Program Details" : "Add New Program"}
+            <DialogTitle className="text-lg font-poppins font-semibold text-secondary">
+              {editingProgram ? "Edit Program" : "Add New Program"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSaveProgram} className="space-y-4 pt-2">
             <div>
-              <Label className="text-xs font-medium text-stone-700 block mb-1.5">
-                Program Title <span className="text-rose-600">*</span>
+              <Label className="text-sm font-medium text-secondary block mb-1.5">
+                Program Name <span className="text-rose-600">*</span>
               </Label>
               <Input
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. SUGYAN - Rural Education"
-                className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
+                className={ADMIN_INPUT_CLS}
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Category Tag</Label>
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Category Tag
+                </Label>
                 <Input
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  placeholder="EDUCATION"
-                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs uppercase focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400 font-mono"
+                  placeholder="e.g. Education"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Impact Metric</Label>
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Key Result / People Helped
+                </Label>
                 <Input
                   value={metric}
                   onChange={(e) => setMetric(e.target.value)}
                   placeholder="e.g. 350+ Students Supported"
-                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label className="text-xs font-medium text-stone-700">Cover Photo</Label>
-                <label className="text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer flex items-center gap-1">
-                  <UploadCloud className="w-3.5 h-3.5 stroke-[1.6]" />
-                  {isUploading ? "Uploading..." : "Upload photo"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    disabled={isUploading}
-                  />
-                </label>
-              </div>
-              <Input
-                value={image}
-                onChange={(e) => setImage(e.target.value)}
-                placeholder="https://..."
-                className="h-8.5 px-3 rounded-md border-stone-200 text-xs font-mono focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
-              />
-              {image && (
-                <div className="mt-2 h-24 rounded-md overflow-hidden bg-stone-100 border border-stone-200/80">
-                  <img src={image} alt="Preview" className="w-full h-full object-cover" />
-                </div>
-              )}
-            </div>
+            <AdminImageUploadField label="Program Photo" value={image} onChange={setImage} />
+
+            <AdminPageLinkSelect
+              label="Page Opened When Clicked"
+              value={href}
+              onChange={setHref}
+            />
 
             <div>
-              <Label className="text-xs font-medium text-stone-700 block mb-1.5">Target Link</Label>
-              <Input
-                value={href}
-                onChange={(e) => setHref(e.target.value)}
-                placeholder="/programs#sugyan"
-                className="h-8.5 px-3 rounded-md border-stone-200 text-xs font-mono focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
-              />
-            </div>
-
-            <div>
-              <Label className="text-xs font-medium text-stone-700 block mb-1.5">
+              <Label className="text-sm font-medium text-secondary block mb-1.5">
                 Description <span className="text-rose-600">*</span>
               </Label>
               <Textarea
@@ -296,31 +245,41 @@ export const ProgramsTab: React.FC = () => {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Program mission, target communities, and core activities..."
-                className="rounded-md border-stone-200 text-xs p-2.5 focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
+                placeholder="Describe who this program helps and how it works..."
+                className={ADMIN_TEXTAREA_CLS}
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-stone-100 gap-2 sm:gap-0">
+            <DialogFooter className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsModalOpen(false)}
-                className="h-8 px-3 rounded-md border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 shadow-none"
+                className={ADMIN_BTN_SECONDARY}
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium gap-1.5 shadow-2xs"
-              >
-                <Check className="w-3.5 h-3.5 stroke-[1.8]" />
-                {editingProgram ? "Save Changes" : "Save Program"}
+              <Button type="submit" className={ADMIN_BTN_PRIMARY}>
+                <Check className="w-4 h-4 stroke-[2]" />
+                <span>{editingProgram ? "Save Changes" : "Save Program"}</span>
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      <AdminConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete This Program?"
+        description={
+          <p>
+            Are you sure you want to remove <strong>"{deleteTarget?.title}"</strong> from the website?
+          </p>
+        }
+        confirmLabel="Delete Program"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

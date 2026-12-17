@@ -11,7 +11,8 @@ import { centersData } from "@/data/centers";
 import { useCMS } from "@/context/CMSContext";
 
 const CenterMidnapore = () => {
-  const { centers } = useCMS();
+  const { centers, siteContent } = useCMS();
+  const cp = siteContent.centersPage;
   const center = centers.find(c => c.id === "midnapore") || centersData.find(c => c.id === "midnapore")!;
 
   return (
@@ -22,7 +23,7 @@ const CenterMidnapore = () => {
         {/* Hero Section */}
         <HeroSection 
           title={center.name}
-          description="A hub for rural development and heritage preservation in the heart of Paschim Medinipur"
+          description={cp.detailHeroDescriptions.midnapore}
           image={center.image}
           alt={center.name}
           className="from-primary/90 via-primary/80 to-primary-light/70"
@@ -37,10 +38,10 @@ const CenterMidnapore = () => {
             <div className="grid lg:grid-cols-12 gap-16 items-start">
               <div className="lg:col-span-5">
                 <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block">
-                  REGIONAL FOCUS
+                  {cp.detailSectionLabels.aboutEyebrowMidnapore}
                 </span>
                 <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.85] mb-8">
-                  About <br /> the Center
+                  {cp.detailSectionLabels.aboutHeading}
                 </h2>
               </div>
               <div className="lg:col-span-7">
@@ -61,10 +62,10 @@ const CenterMidnapore = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-20">
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block text-center">
-                CENTER INITIATIVES
+                {cp.detailSectionLabels.programsEyebrow}
               </span>
               <h2 className="text-5xl md:text-8xl font-black tracking-tightest text-secondary uppercase leading-[0.85] text-center">
-                Our Programs
+                {cp.detailSectionLabels.programsHeading}
               </h2>
             </div>
 
@@ -99,8 +100,8 @@ const CenterMidnapore = () => {
 
         {/* Gallery Section */}
         <GallerySection 
-          title="Regional Impacts" 
-          subtitle="Capturing the spirit of change across Midnapore's village communities" 
+          title={cp.detailSectionLabels.galleryTitleMidnapore} 
+          subtitle={cp.detailSectionLabels.gallerySubtitleMidnapore} 
           images={center.gallery} 
         />
 
@@ -113,7 +114,7 @@ const CenterMidnapore = () => {
                <div className="relative z-10 grid lg:grid-cols-2 gap-20 items-center">
                  <div>
                     <h2 className="text-4xl md:text-6xl font-black tracking-tightest leading-[0.9] mb-12 uppercase">
-                      Visit Our <br /> Hub
+                      {cp.detailSectionLabels.visitTitle}
                     </h2>
                     
                     <div className="space-y-8">

@@ -6,6 +6,7 @@ import { allPrograms as initialPrograms, Program } from "@/data/programs";
 import { impactStatsData as initialImpactStats } from "@/data/impact-stats";
 import { indexHeroSlides as initialHeroSlides } from "@/data/hero-slides";
 import { centersData as initialCenters, Center, hydrateCenters, serializeCenters } from "@/data/centers";
+import { SiteContent, defaultSiteContent, mergeSiteContent } from "@/data/site-content";
 import { toast } from "sonner";
 
 export interface DynamicImpactStat {
@@ -119,6 +120,7 @@ interface CMSContextType {
   heroSlides: DynamicHeroSlide[];
   homepageHero: HomepageHero;
   siteSettings: SiteSettings;
+  siteContent: SiteContent;
   inquiries: Inquiry[];
   isCloudConnected: boolean;
   isSyncing: boolean;
@@ -178,8 +180,9 @@ interface CMSContextType {
   updateTestimonial: (id: string, updated: Partial<DynamicTestimonial>) => Promise<void>;
   deleteTestimonial: (id: string) => Promise<void>;
 
-  // Site Settings
+  // Site Settings & Page Content
   updateSiteSettings: (settings: Partial<SiteSettings>) => Promise<void>;
+  updateSiteContent: (contentUpdate: Partial<SiteContent>) => Promise<void>;
 
   // Inquiries
   addInquiry: (inquiry: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<void>;
@@ -399,6 +402,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [heroSlides, setHeroSlides] = useState<DynamicHeroSlide[]>(defaultDynamicHeroSlides);
   const [homepageHero, setHomepageHero] = useState<HomepageHero>(defaultHomepageHero);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(defaultSettings);
+  const [siteContent, setSiteContent] = useState<SiteContent>(defaultSiteContent);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
 
   // New Domain State
@@ -421,6 +425,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (Array.isArray(parsed.testimonials)) setTestimonials(parsed.testimonials);
         if (Array.isArray(parsed.heroSlides)) setHeroSlides(parsed.heroSlides);
         if (parsed.siteSettings) setSiteSettings({ ...defaultSettings, ...parsed.siteSettings });
+        if (parsed.siteContent) setSiteContent(mergeSiteContent(parsed.siteContent));
         if (Array.isArray(parsed.inquiries)) setInquiries(parsed.inquiries);
 
         if (Array.isArray(parsed.centers)) setCenters(hydrateCenters(parsed.centers));
@@ -457,6 +462,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       heroSlides: DynamicHeroSlide[];
       homepageHero: HomepageHero;
       siteSettings: SiteSettings;
+      siteContent: SiteContent;
       inquiries: Inquiry[];
       centers: Center[];
       teamMembers: DynamicTeamMember[];
@@ -472,6 +478,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         heroSlides: overrides?.heroSlides ?? heroSlides,
         homepageHero: overrides?.homepageHero ?? homepageHero,
         siteSettings: overrides?.siteSettings ?? siteSettings,
+        siteContent: overrides?.siteContent ?? siteContent,
         inquiries: overrides?.inquiries ?? inquiries,
         centers: serializeCenters(overrides?.centers ?? centers),
         teamMembers: overrides?.teamMembers ?? teamMembers,
@@ -481,7 +488,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
     },
-    [stories, gallery, programs, impactStats, testimonials, heroSlides, homepageHero, siteSettings, inquiries, centers, teamMembers, reports, events]
+    [stories, gallery, programs, impactStats, testimonials, heroSlides, homepageHero, siteSettings, siteContent, inquiries, centers, teamMembers, reports, events]
   );
 
   // 3. Supabase Cloud Sync
@@ -518,6 +525,8 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             mergedSettings.announcementLink = item.value.link || "";
           } else if (item.key === "homepage_hero" && item.value) {
             setHomepageHero(item.value);
+          } else if (item.key === "site_content" && item.value) {
+            setSiteContent(mergeSiteContent(item.value));
           } else if (item.key === "cms_centers" && Array.isArray(item.value)) {
             hasCmsCentersSetting = true;
             setCenters(hydrateCenters(item.value));
@@ -1072,6 +1081,27 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toast.success("Site settings updated!");
   };
 
+  // ================= FULL SITE PAGE CONTENT =================
+  const updateSiteContent = async (contentUpdate: Partial<SiteContent>) => {
+    const updated = mergeSiteContent({ ...siteContent, ...contentUpdate });
+    setSiteContent(updated);
+    saveToLocalCache({ siteContent: updated });
+
+    if (isCloudConnected && supabase) {
+      try {
+        await supabase.from("site_settings").upsert([
+          {
+            key: "site_content",
+            value: updated,
+          },
+        ]);
+      } catch (err) {
+        console.warn("Could not save site_content to Supabase (using local cache):", err);
+      }
+    }
+    toast.success("Website page content saved!");
+  };
+
   // ================= INQUIRIES & SUBMISSIONS =================
   const addInquiry = async (inquiryData: Omit<Inquiry, "id" | "status" | "createdAt">) => {
     const newInquiry: Inquiry = {
@@ -1139,7 +1169,9 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn("Could not update inquiry in Supabase:", err);
       }
     }
-    toast.success(`Inquiry marked as ${status}`);
+    toast.success(
+      `Marked as ${status === "new" ? "Needs Reply" : status === "in_progress" ? "In Progress" : "Replied"}`
+    );
   };
 
   const deleteInquiry = async (id: string) => {
@@ -1416,6 +1448,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       heroSlides,
       homepageHero,
       siteSettings,
+      siteContent,
       inquiries,
       centers: serializeCenters(centers),
       teamMembers,
@@ -1437,6 +1470,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data.heroSlides) setHeroSlides(data.heroSlides);
       if (data.homepageHero) setHomepageHero(data.homepageHero);
       if (data.siteSettings) setSiteSettings(data.siteSettings);
+      if (data.siteContent) setSiteContent(mergeSiteContent(data.siteContent));
       if (data.inquiries) setInquiries(data.inquiries);
       const hydratedCenters = Array.isArray(data.centers) ? hydrateCenters(data.centers) : undefined;
       if (hydratedCenters) setCenters(hydratedCenters);
@@ -1445,11 +1479,11 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data.events) setEvents(data.events);
 
       saveToLocalCache(hydratedCenters ? { ...data, centers: hydratedCenters } : data);
-      toast.success("CMS data imported successfully!");
+      toast.success("Backup restored successfully!");
       return true;
     } catch (err) {
       console.error("Failed to import JSON:", err);
-      toast.error("Invalid JSON format");
+      toast.error("Please choose a valid backup file");
       return false;
     }
   };
@@ -1463,6 +1497,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setHeroSlides(defaultDynamicHeroSlides);
     setHomepageHero(defaultHomepageHero);
     setSiteSettings(defaultSettings);
+    setSiteContent(defaultSiteContent);
     setInquiries([]);
     setCenters(initialCenters);
     setTeamMembers(defaultTeamMembers);
@@ -1484,6 +1519,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         heroSlides,
         homepageHero,
         siteSettings,
+        siteContent,
         inquiries,
         centers,
         teamMembers,
@@ -1523,6 +1559,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateTestimonial,
         deleteTestimonial,
         updateSiteSettings,
+        updateSiteContent,
         addInquiry,
         updateInquiry,
         updateInquiryStatus,

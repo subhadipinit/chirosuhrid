@@ -8,8 +8,9 @@ import { centersData as fallbackCenters } from "@/data/centers";
 import { useCMS } from "@/context/CMSContext";
 
 const Centers = () => {
-  const { centers: dynamicCenters } = useCMS();
+  const { centers: dynamicCenters, siteContent } = useCMS();
   const centers = dynamicCenters && dynamicCenters.length > 0 ? dynamicCenters : fallbackCenters;
+  const cp = siteContent.centersPage;
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -18,9 +19,9 @@ const Centers = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <HeroSection
-          title={<>Our <span className="text-primary-dark">Centers</span></>}
-          description="Community hubs where we deliver impactful programs and services to empower lives across West Bengal"
-          image="https://images.unsplash.com/flagged/photo-1574098335395-18cf525e45d6?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+          title={<>{cp.hero.title} <span className="text-primary-dark">{cp.hero.highlightWord}</span></>}
+          description={cp.hero.description}
+          image={cp.hero.image}
           alt="Our Centers"
           className="from-primary/90 via-primary/80 to-primary-light/70"
         />
@@ -31,23 +32,23 @@ const Centers = () => {
             <div className="grid lg:grid-cols-2 gap-20 items-center">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block">
-                  NETWORK OF HOPE
+                  {cp.introEyebrow}
                 </span>
                 <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.85] mb-8">
-                  Community <br /> Hubs
+                  {cp.introTitle}
                 </h2>
                 <p className="text-xl text-secondary/60 font-medium leading-relaxed max-w-xl">
-                  Our centers are more than just buildings; they are safe havens where children learn, women gain independence, and communities find the support they need to thrive.
+                  {cp.introDescription}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-primary/5 p-8 rounded-huge">
                   <div className="text-4xl font-black text-primary-dark mb-2">0{centers.length}</div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-secondary/40">Active Centers</div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-secondary/40">{cp.activeCentersLabel}</div>
                 </div>
                 <div className="bg-secondary/5 p-8 rounded-huge translate-y-8">
-                  <div className="text-4xl font-black text-secondary mb-2">1k+</div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-secondary/40">Direct Impact</div>
+                  <div className="text-4xl font-black text-secondary mb-2">{cp.directImpactValue}</div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-secondary/40">{cp.directImpactLabel}</div>
                 </div>
               </div>
             </div>
@@ -127,20 +128,20 @@ const Centers = () => {
             <div className="max-w-4xl mx-auto">
               <Heart className="mx-auto mb-10 text-primary animate-pulse" size={48} />
               <h2 className="text-5xl md:text-8xl font-black tracking-tightest text-secondary uppercase leading-[0.8] mb-12">
-                Be Part of <br /> the Community
+                {cp.ctaTitle}
               </h2>
               <p className="text-xl text-secondary/50 font-medium mb-16 leading-relaxed max-w-2xl mx-auto">
-                Whether as a volunteer, donor, or visitor, our centers are always open for those who want to contribute to our mission.
+                {cp.ctaDescription}
               </p>
               <div className="flex flex-col sm:flex-row gap-6 justify-center">
                 <Button size="huge" className="bg-secondary text-white font-black uppercase tracking-widest text-[11px] px-12 py-6 h-auto rounded-full shadow-2xl hover:bg-secondary/90 transition-all" asChild>
-                  <Link to="/contact">
-                    Schedule a Visit
+                  <Link to={cp.ctaPrimaryHref}>
+                    {cp.ctaPrimaryText}
                   </Link>
                 </Button>
                 <Button size="huge" variant="outline" className="border-secondary/10 text-secondary font-black uppercase tracking-widest text-[11px] px-12 py-6 h-auto rounded-full hover:bg-secondary/5 transition-all" asChild>
-                  <Link to="/volunteer">
-                    Join as Volunteer
+                  <Link to={cp.ctaSecondaryHref}>
+                    {cp.ctaSecondaryText}
                   </Link>
                 </Button>
               </div>

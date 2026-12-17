@@ -16,4 +16,20 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  optimizeDeps: {
+    include: [
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-label",
+      "@radix-ui/react-switch",
+      "@radix-ui/react-tooltip",
+      "@radix-ui/react-slot",
+      "@radix-ui/react-navigation-menu",
+      "@radix-ui/react-toast",
+      "@supabase/supabase-js",
+      "@tanstack/react-query",
+      "lucide-react",
+      "react-router-dom",
+      "sonner",
+    ],
+  },
 }));

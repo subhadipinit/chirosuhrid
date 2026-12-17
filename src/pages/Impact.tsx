@@ -1,72 +1,27 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { 
+import {
   BookOpen,
-  Heart,
-  Sparkles,
-  Briefcase,
   Download,
-  ArrowRight
+  ArrowRight,
+  TrendingUp
 } from "lucide-react";
-import impactHero from "@/assets/impact-hero.jpg";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { StatsSection } from "@/components/sections/StatsSection";
 import { Link } from "react-router-dom";
 import { impactStatsData } from "@/data/impact-stats";
-import { programsData } from "@/data/programs";
 import { useCMS } from "@/context/CMSContext";
-
-const programImpacts = [
-  {
-    title: "Education & Scholarship",
-    program: "SUGYAN & UNMESH",
-    icon: BookOpen,
-    image: programsData.featured[0].image,
-    stats: [
-      { label: "Scholarship Students", value: "21", description: "Full financial support" },
-      { label: "Books Distributed", value: "6", description: "Additional students aided" },
-      { label: "Free Coaching Centers", value: "3+", description: "Across West Bengal" },
-    ]
-  },
-  {
-    title: "Elderly Care",
-    program: "SRICHARANESHU",
-    icon: Heart,
-    image: programsData.featured[1].image,
-    stats: [
-      { label: "Elderly Supported", value: "50+", description: "Regular rations & clothes" },
-      { label: "House Renovations", value: "2", description: "Safe living spaces" },
-      { label: "Medical Support", value: "Ongoing", description: "Healthcare assistance" },
-    ]
-  },
-  {
-    title: "Youth Empowerment",
-    program: "YUVA SAMMELAN & More",
-    icon: Sparkles,
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1170&auto=format&fit=crop",
-    stats: [
-      { label: "Youth Gatherings", value: "2/year", description: "Motivation & guidance" },
-      { label: "Study Circles", value: "Active", description: "Character building" },
-      { label: "Cultural Events", value: "Regular", description: "Celebrating heritage" },
-    ]
-  },
-  {
-    title: "Livelihood Support",
-    program: "SUHRID SWANIRBHAR",
-    icon: Briefcase,
-    image: programsData.featured[3].image,
-    stats: [
-      { label: "Artisans Supported", value: "Multiple", description: "Market access provided" },
-      { label: "Online Platforms", value: "3+", description: "Amazon, Flipkart, Social" },
-      { label: "Financial Aid", value: "Available", description: "For raw materials" },
-    ]
-  }
-];
+import { resolveIcon } from "@/lib/icons";
 
 const Impact = () => {
-  const { reports } = useCMS();
+  const { reports, impactStats, siteContent } = useCMS();
+  const ip = siteContent.impactPage;
+  const stats = (impactStats && impactStats.length > 0 ? impactStats : impactStatsData).map((st) => ({
+    ...st,
+    icon: resolveIcon(st.icon, st.iconName, TrendingUp),
+  }));
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <Header isLight={true} />
@@ -74,17 +29,17 @@ const Impact = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <HeroSection 
-          title={<>Creating Lasting <span className="text-primary-dark">Impact</span></>}
-          description="Seven programs, countless lives transformed across West Bengal"
-          image={impactHero}
+          title={<>{ip.hero.title} <span className="text-primary-dark">{ip.hero.highlightWord}</span></>}
+          description={ip.hero.description}
+          image={ip.hero.image}
           alt="Impact assessment"
           className="from-primary/85 via-primary/75 to-primary-light/70"
         />
 
         {/* Key Metrics */}
         <StatsSection 
-          title="Impact at a Glance"
-          stats={impactStatsData}
+          title={ip.metricsTitle}
+          stats={stats}
         />
 
         {/* Program-wise Impact */}
@@ -92,16 +47,16 @@ const Impact = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-20">
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block">
-                MEASURABLE PROGRESS
+                {ip.breakdownEyebrow}
               </span>
               <h2 className="text-4xl md:text-6xl font-black tracking-tightest text-secondary uppercase leading-[0.9]">
-                Program <br /> Breakdown
+                {ip.breakdownTitle}
               </h2>
             </div>
 
             <div className="grid gap-12 lg:grid-cols-2">
-              {programImpacts.map((program, index) => {
-                const Icon = program.icon;
+              {ip.programImpacts.map((program, index) => {
+                const Icon = resolveIcon(undefined, program.iconName, BookOpen);
                 return (
                   <div
                     key={index}
@@ -166,13 +121,13 @@ const Impact = () => {
                <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 -skew-x-12 translate-x-1/4" />
                <div className="relative z-10 max-w-3xl mb-12">
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-light mb-4 block">
-                    PUBLIC DISCLOSURES & COMPLIANCE
+                    {ip.transparencyEyebrow}
                   </span>
                   <h2 className="text-4xl md:text-6xl font-black tracking-tightest leading-[0.9] mb-6 uppercase">
-                    Transparency & <br /> Accountability.
+                    {ip.transparencyTitle}
                   </h2>
                   <p className="text-base md:text-xl text-white/60 font-medium leading-relaxed">
-                    Access our audited annual disclosures, financial reports, and Section 80G tax recognition certificates.
+                    {ip.transparencyDescription}
                   </p>
                </div>
 

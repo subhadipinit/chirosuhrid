@@ -1,13 +1,25 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, TrendingUp, Calendar, MapPin, Users, HeartHandshake, Phone, Clock } from "lucide-react";
+import { TrendingUp, Calendar, MapPin, Phone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { programsData } from "@/data/programs";
 import { useCMS } from "@/context/CMSContext";
 
 const Programs = () => {
-  const { events } = useCMS();
+  const { programs, events, siteContent } = useCMS();
+  const pp = siteContent.programsPage;
+  const featuredPrograms = [0, 1, 2, 3].map(
+    (i) => programs[i] || programsData.featured[i]
+  );
+  const secondaryPrograms =
+    pp.secondaryPrograms.length > 0 ? pp.secondaryPrograms : programsData.secondary;
+  const scaleStats = pp.scaleStats.length > 0 ? pp.scaleStats : programsData.stats;
+  const prog2FirstWord = (featuredPrograms[2].metric || "").split(" ")[0] || "100+";
+  const prog3Words = (featuredPrograms[3].metric || "").split(" ").filter(Boolean);
+  const prog3Value = prog3Words[0] || "";
+  const prog3Rest = prog3Words.slice(1).join(" ");
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
@@ -18,15 +30,15 @@ const Programs = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="max-w-4xl">
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary-dark mb-6 block">
-                INITIATIVES & ACTION
+                {pp.heroEyebrow}
               </span>
               <h1 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tightest leading-[0.9] text-secondary mb-10">
-                Crafting Sustainable <br className="hidden md:block" />
-                <span className="text-primary-dark">Change Together.</span>
+                {pp.heroTitle} <br className="hidden md:block" />
+                <span className="text-primary-dark">{pp.heroHighlightWord}</span>
               </h1>
               <div className="flex flex-col md:flex-row items-start md:items-center gap-8 md:gap-16">
                 <p className="text-xl md:text-2xl text-secondary/60 font-medium leading-relaxed max-w-xl">
-                  We don't believe in temporary fixes. Our projects are designed as self-sustaining ecosystems that empower rural communities.
+                  {pp.heroDescription}
                 </p>
               </div>
             </div>
@@ -41,23 +53,23 @@ const Programs = () => {
               {/* Card 1: Large Wide (SUGYAN) */}
               <div id="sugyan" className="md:col-span-2 lg:col-span-2 relative aspect-[16/10] md:aspect-auto md:h-[600px] group overflow-hidden rounded-huge shadow-2xl scroll-mt-28">
                 <img
-                  src={programsData.featured[0].image}
-                  alt={programsData.featured[0].title}
+                  src={featuredPrograms[0].image}
+                  alt={featuredPrograms[0].title}
                   className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-1000"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute top-10 left-10">
                   <span className="px-4 py-1.5 bg-primary-dark/80 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest text-white">
-                    {programsData.featured[0].label} • {programsData.featured[0].metric}
+                    {featuredPrograms[0].label} • {featuredPrograms[0].metric}
                   </span>
                 </div>
                 <div className="absolute bottom-10 left-10 right-10">
                   <h3 className="text-4xl md:text-5xl font-black tracking-tightest text-white mb-6">
-                    {programsData.featured[0].title}
+                    {featuredPrograms[0].title}
                   </h3>
                   <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
                     <p className="text-white/60 text-lg font-medium max-w-md">
-                      {programsData.featured[0].description}
+                      {featuredPrograms[0].description}
                     </p>
 
                   </div>
@@ -68,20 +80,20 @@ const Programs = () => {
               <div id="Sricharaneshu" className="lg:col-span-1 bg-white rounded-huge shadow-sm p-10 flex flex-col justify-between group hover:shadow-xl transition-all duration-500 overflow-hidden relative scroll-mt-28">
                 <div>
                   <h3 className="text-3xl font-black tracking-tightest text-secondary mb-4">
-                    {programsData.featured[1].title}
+                    {featuredPrograms[1].title}
                   </h3>
                   <p className="text-secondary/60 font-medium leading-relaxed mb-6">
-                    {programsData.featured[1].description}
+                    {featuredPrograms[1].description}
                   </p>
                 </div>
                 <div>
                   <img
-                    src={programsData.featured[1].image}
-                    alt="Clinic"
+                    src={featuredPrograms[1].image}
+                    alt={featuredPrograms[1].title}
                     className="w-full h-48 object-cover rounded-3xl grayscale group-hover:grayscale-0 transition-all duration-700"
                   />
                   <p className="mt-6 text-[10px] font-black uppercase tracking-widest text-primary-dark">
-                    {programsData.featured[1].metric}
+                    {featuredPrograms[1].metric}
                   </p>
                 </div>
               </div>
@@ -90,14 +102,14 @@ const Programs = () => {
               <div id="UNMESH" className="md:col-span-2 lg:col-span-2 bg-white rounded-huge shadow-sm flex flex-col md:flex-row group hover:shadow-xl transition-all duration-500 overflow-hidden scroll-mt-28">
                 <div className="flex-1 p-12 flex flex-col justify-center">
                   <h3 className="text-4xl font-black tracking-tightest text-secondary mb-6">
-                    {programsData.featured[2].title}
+                    {featuredPrograms[2].title}
                   </h3>
                   <p className="text-secondary/60 text-lg font-medium leading-relaxed mb-10">
-                    {programsData.featured[2].description}
+                    {featuredPrograms[2].description}
                   </p>
                   <div className="flex items-center gap-12">
                     <div>
-                      <span className="block text-2xl font-black text-primary-dark">{programsData.featured[2].metric.split(' ')[0]} Child </span>
+                      <span className="block text-2xl font-black text-primary-dark">{prog2FirstWord} Child </span>
                       <span className="text-[10px] font-black uppercase tracking-widest text-secondary/30">Development</span>
                     </div>
                     <div>
@@ -108,8 +120,8 @@ const Programs = () => {
                 </div>
                 <div className="flex-1 relative overflow-hidden min-h-[300px]">
                   <img
-                    src={programsData.featured[2].image}
-                    alt="Water"
+                    src={featuredPrograms[2].image}
+                    alt={featuredPrograms[2].title}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000"
                   />
                 </div>
@@ -124,19 +136,19 @@ const Programs = () => {
                     <TrendingUp className="h-8 w-8" />
                   </div>
                   <h3 className="text-3xl font-black tracking-tightest text-white mb-6">
-                    {programsData.featured[3].title}
+                    {featuredPrograms[3].title}
                   </h3>
                   <p className="text-white/60 font-medium leading-relaxed mb-12">
-                    {programsData.featured[3].description}
+                    {featuredPrograms[3].description}
                   </p>
                 </div>
 
                 <div>
                   <div className="text-5xl font-black tracking-tightest mb-2">
-                    {programsData.featured[3].metric.split(' ')[0]}
+                    {prog3Value}
                   </div>
                   <div className="text-[10px] font-black uppercase tracking-widest opacity-60">
-                    {programsData.featured[3].metric.split(' ').slice(1).join(' ')}
+                    {prog3Rest}
                   </div>
                   <div className="mt-8 flex items-end gap-1 h-12">
                     {[40, 70, 45, 90, 65, 80, 100].map((h, i) => (
@@ -158,14 +170,14 @@ const Programs = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-20 text-center">
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block">
-                CORE FRAMEWORK
+                {pp.secondaryEyebrow}
               </span>
               <h2 className="text-4xl md:text-5xl font-black tracking-tightest text-secondary">
-                Foundation Programs
+                {pp.secondaryTitle}
               </h2>
             </div>
             <div className="grid md:grid-cols-3 gap-12">
-              {programsData.secondary.map((prog, idx) => (
+              {secondaryPrograms.map((prog, idx) => (
                 <div key={idx} className="p-10 rounded-huge border border-secondary/5 hover:border-primary/20 transition-all group">
                   <span className="text-[10px] font-black uppercase tracking-widest text-primary-dark px-3 py-1 bg-primary/5 rounded-full mb-6 inline-block">
                     {prog.tag}
@@ -189,14 +201,14 @@ const Programs = () => {
               <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block">
-                    ON-GROUND MOBILIZATION
+                    {pp.eventsEyebrow}
                   </span>
                   <h2 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tightest text-secondary">
-                    Community Camps & Gatherings
+                    {pp.eventsTitle}
                   </h2>
                 </div>
                 <p className="text-secondary/60 font-medium max-w-md text-sm md:text-base">
-                  Upcoming healthcare checkups, diagnostic screenings, and grassroots outreach events open to all village members.
+                  {pp.eventsDescription}
                 </p>
               </div>
 
@@ -242,15 +254,8 @@ const Programs = () => {
 
                       <div className="flex items-center gap-2.5">
                         <MapPin className="w-4 h-4 text-primary-dark shrink-0" />
-                        <span className="truncate">{evt.venue}</span>
+                        <span className="truncate">{evt.location}</span>
                       </div>
-
-                      {evt.expectedBeneficiaries && (
-                        <div className="flex items-center gap-2.5">
-                          <Users className="w-4 h-4 text-primary-dark shrink-0" />
-                          <span>Target: <strong className="text-secondary font-bold">{evt.expectedBeneficiaries}</strong></span>
-                        </div>
-                      )}
 
                       {evt.coordinatorContact && (
                         <div className="flex items-center gap-2.5">
@@ -271,11 +276,11 @@ const Programs = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="text-center mb-24">
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-secondary/30 mb-4 block">
-                THE SCALE OF INTENTIONALITY
+                {pp.scaleEyebrow}
               </span>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-16">
-              {programsData.stats.map((stat, idx) => (
+              {scaleStats.map((stat, idx) => (
                 <div key={idx} className="flex flex-col items-center group">
                   <div className="w-32 h-32 md:w-48 md:h-48 rounded-full border border-secondary/10 flex items-center justify-center relative mb-8 group-hover:border-primary-dark/40 transition-all duration-700">
                     <div className="text-4xl md:text-6xl font-black tracking-tightest text-secondary group-hover:scale-110 transition-transform duration-700">
@@ -303,17 +308,17 @@ const Programs = () => {
               <div className="absolute top-0 right-0 h-full w-1/3 bg-white/5 skew-x-[-20deg] translate-x-1/2" />
               <div className="relative z-10">
                 <h2 className="text-5xl md:text-8xl font-black tracking-tightest mb-8">
-                  Ready to make <br /> an impact?
+                  {pp.ctaTitle}
                 </h2>
                 <p className="text-xl md:text-2xl text-white/80 font-medium mb-16 max-w-2xl mx-auto leading-relaxed">
-                  Your support fuels these initiatives. Join us in building a future where every village is a sanctuary of progress.
+                  {pp.ctaDescription}
                 </p>
                 <div className="flex flex-col md:flex-row items-center justify-center gap-6">
                   <Button className="bg-secondary text-white hover:bg-black rounded-full px-12 py-8 h-auto font-black uppercase tracking-widest text-[12px] shadow-xl" asChild>
-                    <Link to="/donate">Sponsor a Project</Link>
+                    <Link to={pp.ctaPrimaryHref}>{pp.ctaPrimaryText}</Link>
                   </Button>
                   <Button className="bg-white/20 backdrop-blur-md text-white hover:bg-white/30 border border-white/30 rounded-full px-12 py-8 h-auto font-black uppercase tracking-widest text-[12px]" asChild>
-                    <Link to="/volunteer">Volunteer with us</Link>
+                    <Link to={pp.ctaSecondaryHref}>{pp.ctaSecondaryText}</Link>
                   </Button>
                 </div>
               </div>

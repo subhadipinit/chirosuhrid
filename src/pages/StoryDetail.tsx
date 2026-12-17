@@ -10,7 +10,8 @@ import { toast } from "sonner";
 
 const StoryDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { stories } = useCMS();
+  const { stories, siteContent } = useCMS();
+  const sp = siteContent.storiesPage;
   const navigate = useNavigate();
 
   const story = stories.find((s) => s.id === id);
@@ -135,10 +136,10 @@ const StoryDetail: React.FC = () => {
             <div className="mt-14 p-8 rounded-2xl bg-gradient-to-br from-primary/10 via-amber-50 to-primary/5 border border-primary/20 text-center">
               <Heart className="w-10 h-10 text-primary mx-auto mb-3" />
               <h3 className="text-xl font-bold text-gray-900 mb-2">
-                Help Us Write More Stories of Transformation
+                {sp.detailCtaTitle}
               </h3>
               <p className="text-gray-600 max-w-xl mx-auto text-sm mb-6">
-                Your contribution provides scholarships to students like Priya, medical care to remote villages, and livelihoods to local artisans.
+                {sp.detailCtaDescription}
               </p>
               <div className="flex flex-wrap justify-center gap-3">
                 <Button asChild className="bg-primary hover:bg-primary/90 text-white font-semibold">

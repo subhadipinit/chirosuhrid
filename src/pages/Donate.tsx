@@ -3,26 +3,20 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { CounterDisplay } from "@/components/CounterDisplay";
-import { 
-  Heart, 
-  GraduationCap, 
-  Stethoscope,
-  Users,
+import {
+  Heart,
+  GraduationCap,
   TrendingUp,
   CheckCircle2,
   IndianRupee,
   ArrowRight,
   Shield,
-  FileText,
-  Award,
   Copy,
   Check,
-  QrCode,
   Building2,
   Smartphone,
   ExternalLink,
-  ShieldCheck,
-  Sparkles
+  ShieldCheck
 } from "lucide-react";
 import {
   Dialog,
@@ -34,66 +28,20 @@ import {
 import { toast } from "sonner";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { useCMS } from "@/context/CMSContext";
-import donateImage from "@/assets/donate.jpeg";
+import { resolveIcon } from "@/lib/icons";
 
-const impactAreas = [
-  {
-    title: "Education",
-    description: "Support scholarships, books, and free coaching.",
-    icon: GraduationCap,
-    examples: ["₹5,000 - Books for a student", "₹15,000 - Year scholarship"],
-    color: "from-blue-500/10 to-blue-500/5",
-    iconColor: "text-blue-500"
-  },
-  {
-    title: "Healthcare",
-    description: "Support health camps and elderly medical supplies.",
-    icon: Stethoscope,
-    examples: ["₹2,000 - One camp supplies", "₹10,000 - Full health camp"],
-    color: "from-rose-500/10 to-rose-500/5",
-    iconColor: "text-rose-500"
-  },
-  {
-    title: "Empowerment",
-    description: "Empower artisans with resources and training.",
-    icon: Users,
-    examples: ["₹3,000 - Artisan materials", "₹30,000 - Skill workshop"],
-    color: "from-purple-500/10 to-purple-500/5",
-    iconColor: "text-purple-500"
-  }
-];
-
-const donationOptions = [
-  {
-    amount: "1000",
-    title: "Supporter",
-    impact: "Support 2 students with books",
-    featured: false
-  },
-  {
-    amount: "5000",
-    title: "Contributor",
-    impact: "Organize health screening for 50 people",
-    featured: true
-  },
-  {
-    amount: "15000",
-    title: "Champion",
-    impact: "Full year education for 1 student",
-    featured: false
-  }
-];
-
-const trustFactors = [
-  { icon: Shield, title: "Transparent", desc: "100% visibility into fund usage" },
-  { icon: FileText, title: "Tax Benefit", desc: "80G certificate for deductions" },
-  { icon: Award, title: "Verified", desc: "Regular impact reports provided" }
-];
+const TONE_MAP: Record<"blue" | "rose" | "purple" | "emerald", { gradient: string; iconColor: string }> = {
+  blue: { gradient: "from-blue-500/10 to-blue-500/5", iconColor: "text-blue-500" },
+  rose: { gradient: "from-rose-500/10 to-rose-500/5", iconColor: "text-rose-500" },
+  purple: { gradient: "from-purple-500/10 to-purple-500/5", iconColor: "text-purple-500" },
+  emerald: { gradient: "from-emerald-500/10 to-emerald-500/5", iconColor: "text-emerald-600" },
+};
 
 const quickAmounts = ["500", "1000", "2500", "5000", "15000"];
 
 const Donate = () => {
-  const { siteSettings } = useCMS();
+  const { siteSettings, siteContent } = useCMS();
+  const d = siteContent.donatePage;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedAmount, setSelectedAmount] = useState<string>("5000");
   const [customAmount, setCustomAmount] = useState<string>("5000");
@@ -140,9 +88,9 @@ const Donate = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <HeroSection 
-          title={<>Fuel the <span className="text-primary-dark">Change</span></>}
-          description="Your contribution creates ripples of positive change. Join us in creating a more equitable future through sustained support."
-          image={donateImage}
+          title={<>{d.hero.title} <span className="text-primary-dark">{d.hero.highlightWord}</span></>}
+          description={d.hero.description}
+          image={d.hero.image}
           alt="Donate"
           className="from-primary/90 via-primary/80 to-primary-light/70"
         >
@@ -152,7 +100,7 @@ const Donate = () => {
                 size="huge" 
                 className="bg-white text-secondary hover:bg-white/90 font-black uppercase tracking-widest text-[11px] px-16 py-6 h-auto rounded-full shadow-2xl transition-all scale-110"
               >
-                Give Now
+                {d.heroButtonText}
               </Button>
            </div>
         </HeroSection>
@@ -161,12 +109,7 @@ const Donate = () => {
         <section className="py-20 md:py-32 border-b border-secondary/5">
           <div className="container mx-auto px-6 md:px-10">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-              {[
-                { value: "21", label: "Scholars Support" },
-                { value: "50+", label: "Elderly Care" },
-                { value: "100+", label: "Children Coached" },
-                { value: "7", label: "Active Programs" }
-              ].map((stat, i) => (
+              {d.quickStats.map((stat, i) => (
                 <div key={i} className="text-center group">
                    <CounterDisplay value={stat.value} className="text-5xl md:text-7xl font-black tracking-tightest text-secondary group-hover:text-primary transition-colors" />
                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-secondary/40 mt-4">{stat.label}</p>
@@ -181,15 +124,15 @@ const Donate = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="text-center mb-24">
                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-4 block">
-                 SELECT YOUR IMPACT
+                 {d.tiersEyebrow}
                </span>
                <h2 className="text-4xl md:text-8xl font-black tracking-tightest leading-[0.85] uppercase text-secondary">
-                 Choose your <br /> contribution
+                 {d.tiersTitle}
                </h2>
             </div>
 
             <div className="grid md:grid-cols-3 gap-10 max-w-6xl mx-auto">
-              {donationOptions.map((option, idx) => (
+              {d.tiers.map((option, idx) => (
                 <div 
                   key={idx} 
                   className={`relative p-12 rounded-huge transition-all duration-700 group hover:shadow-2xl overflow-hidden ${
@@ -239,7 +182,7 @@ const Donate = () => {
                  onClick={() => handleOpenModal("")}
                  className="text-secondary/40 hover:text-secondary font-black uppercase tracking-widest text-[10px] transition-all flex items-center gap-4 mx-auto"
                >
-                 Or enter custom amount <ArrowRight size={14} />
+                 {d.customAmountLabel} <ArrowRight size={14} />
                </button>
             </div>
           </div>
@@ -251,17 +194,17 @@ const Donate = () => {
               <div className="grid lg:grid-cols-2 gap-24 items-center">
                  <div>
                     <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-4 block">
-                      PURPOSEFUL GIVING
+                      {d.whereEyebrow}
                     </span>
                     <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.85] mb-12">
-                      Where your <br /> money goes
+                      {d.whereTitle}
                     </h2>
                     <p className="text-xl text-secondary/50 font-medium leading-relaxed mb-12 max-w-xl">
-                      We ensure every rupee is deployed with maximum efficiency. You can choose to support the cause that resonates most with you.
+                      {d.whereDescription}
                     </p>
                     <div className="grid grid-cols-3 gap-8">
-                       {trustFactors.map((f, i) => {
-                         const Icon = f.icon;
+                       {d.trustFactors.map((f, i) => {
+                         const Icon = resolveIcon(undefined, f.iconName, Shield);
                          return (
                         <div key={i} className="space-y-4 flex flex-col items-center text-center">
                               <div className="w-12 h-12 rounded-2xl bg-secondary/5 flex items-center justify-center text-primary mx-auto">
@@ -276,12 +219,13 @@ const Donate = () => {
                  </div>
 
                  <div className="space-y-8">
-                    {impactAreas.map((area, idx) => {
-                      const Icon = area.icon;
+                    {d.impactAreas.map((area, idx) => {
+                      const Icon = resolveIcon(undefined, area.iconName, GraduationCap);
+                      const tone = TONE_MAP[area.tone] || TONE_MAP.blue;
                       return (
-                        <div key={idx} className={`p-10 rounded-huge bg-gradient-to-br ${area.color} border border-secondary/5 group hover:shadow-xl transition-all duration-700`}>
+                        <div key={idx} className={`p-10 rounded-huge bg-gradient-to-br ${tone.gradient} border border-secondary/5 group hover:shadow-xl transition-all duration-700`}>
                            <div className="flex gap-8 items-start">
-                              <div className={`p-4 rounded-[2rem] bg-white shadow-sm transition-transform group-hover:scale-110 ${area.iconColor}`}>
+                              <div className={`p-4 rounded-[2rem] bg-white shadow-sm transition-transform group-hover:scale-110 ${tone.iconColor}`}>
                                  <Icon size={28} />
                               </div>
                               <div className="flex-1">
@@ -309,7 +253,7 @@ const Donate = () => {
         <section className="py-20 md:py-40 bg-white">
           <div className="container mx-auto px-6 md:px-10">
             <h2 className="text-4xl md:text-5xl font-black tracking-tightest text-secondary uppercase mb-16 px-4">
-              Ways to Make an Impact
+              {d.waysSectionTitle}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
@@ -317,19 +261,19 @@ const Donate = () => {
               <div className="md:col-span-8 group relative bg-white border border-secondary/5 rounded-huge overflow-hidden hover:shadow-2xl transition-all duration-700 flex flex-col md:flex-row">
                 <div className="p-10 md:p-16 flex-1 flex flex-col justify-center">
                   <h3 className="text-3xl md:text-4xl font-black tracking-tightest text-secondary uppercase mb-6">
-                    Corporate <br /> Partnerships
+                    {d.corporateTitle}
                   </h3>
                   <p className="text-secondary/50 font-medium leading-relaxed mb-8 max-w-sm">
-                    Align your brand with purpose. We create tailored CSR programs that deliver measurable social impact and employee engagement.
+                    {d.corporateDescription}
                   </p>
                   <button className="flex items-center gap-3 text-primary font-black uppercase tracking-widest text-[11px] group-hover:gap-5 transition-all">
-                    Learn about Partnership <ArrowRight size={16} />
+                    {d.corporateButtonText} <ArrowRight size={16} />
                   </button>
                 </div>
                 <div className="w-full md:w-1/2 h-64 md:h-full relative overflow-hidden">
                   <img 
-                    src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&q=80&w=800" 
-                    alt="Corporate Partnership"
+                    src={d.corporateImage} 
+                    alt={d.corporateTitle}
                     className="absolute inset-0 w-full h-full object-cover grayscale transition-all duration-1000 group-hover:scale-110 group-hover:grayscale-0"
                   />
                   <div className="absolute inset-0 bg-secondary/10" />
@@ -342,26 +286,26 @@ const Donate = () => {
                   <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center">
                     <Heart size={24} fill="currentColor" />
                   </div>
-                  <h3 className="text-3xl font-black tracking-tightest uppercase mb-4">Advocacy</h3>
+                  <h3 className="text-3xl font-black tracking-tightest uppercase mb-4">{d.advocacyTitle}</h3>
                   <p className="text-white/80 font-medium leading-relaxed">
-                    Use your voice to spread awareness on critical social issues.
+                    {d.advocacyDescription}
                   </p>
                 </div>
                 <button className="w-full py-5 border-t border-white/20 text-[10px] font-black uppercase tracking-widest mt-12 hover:bg-white/10 transition-all text-left">
-                  BECOME AN AMBASSADOR
+                  {d.advocacyButtonText}
                 </button>
               </div>
 
               {/* Skill-Based Volunteering */}
               <div className="md:col-span-4 bg-secondary/5 p-10 md:p-16 rounded-huge border border-secondary/5 group hover:shadow-2xl transition-all duration-700">
                 <h3 className="text-2xl font-black tracking-tightest text-secondary uppercase mb-6">
-                  Skill-Based <br /> Volunteering
+                  {d.skillTitle}
                 </h3>
                 <p className="text-secondary/50 font-medium mb-12">
-                  Offer your expertise in design, tech, or strategy to help us scale our internal systems.
+                  {d.skillDescription}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {["Design", "Tech", "Marketing"].map(tag => (
+                  {d.skillTags.map(tag => (
                     <span key={tag} className="px-5 py-2 bg-white rounded-full text-[9px] font-black uppercase tracking-widest text-secondary/40 border border-secondary/5">
                       {tag}
                     </span>
@@ -373,27 +317,27 @@ const Donate = () => {
               <div className="md:col-span-8 bg-[#F9FAFB] rounded-huge p-10 md:p-16 border border-secondary/5 flex flex-col md:flex-row group hover:shadow-2xl transition-all duration-700 gap-10">
                 <div className="flex-1">
                   <h3 className="text-3xl md:text-4xl font-black tracking-tightest text-secondary uppercase mb-6">
-                    Monthly Giving <br /> Circle
+                    {d.monthlyTitle}
                   </h3>
                   <p className="text-secondary/50 font-medium leading-relaxed mb-10 max-w-sm">
-                    Sustainable impact requires sustainable funding. Join our circle of monthly donors providing predictable support.
+                    {d.monthlyDescription}
                   </p>
                   <Button 
                     onClick={() => handleOpenModal("1000")}
                     className="bg-primary hover:bg-primary-dark text-white font-black uppercase tracking-widest text-[11px] px-12 py-5 h-auto rounded-full shadow-lg transition-all"
                   >
-                    Join the Circle
+                    {d.monthlyButtonText}
                   </Button>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4 md:w-1/3 h-fit mt-auto md:mt-0">
                   <div className="bg-white p-6 rounded-huge shadow-sm border border-secondary/5">
-                    <div className="text-2xl font-black text-secondary leading-none">1.2k</div>
-                    <div className="text-[8px] font-black uppercase tracking-widest text-secondary/30 mt-2 leading-tight">Active Members</div>
+                    <div className="text-2xl font-black text-secondary leading-none">{d.monthlyMembersValue}</div>
+                    <div className="text-[8px] font-black uppercase tracking-widest text-secondary/30 mt-2 leading-tight">{d.monthlyMembersLabel}</div>
                   </div>
                   <div className="bg-white p-6 rounded-huge shadow-sm border border-secondary/5 translate-y-4">
-                    <div className="text-2xl font-black text-secondary leading-none">94%</div>
-                    <div className="text-[8px] font-black uppercase tracking-widest text-secondary/30 mt-2 leading-tight">Fund Efficiency</div>
+                    <div className="text-2xl font-black text-secondary leading-none">{d.monthlyEfficiencyValue}</div>
+                    <div className="text-[8px] font-black uppercase tracking-widest text-secondary/30 mt-2 leading-tight">{d.monthlyEfficiencyLabel}</div>
                   </div>
                 </div>
               </div>
@@ -407,7 +351,7 @@ const Donate = () => {
            <div className="container mx-auto px-6 md:px-10 relative z-10 text-center">
               <Heart className="mx-auto mb-12 text-primary animate-pulse" size={64} />
               <h2 className="text-5xl md:text-8xl font-black tracking-tightest leading-[0.8] mb-12 uppercase">
-                Ready to <br /> make a difference
+                {d.finalCtaTitle}
               </h2>
               <div className="flex flex-col sm:flex-row gap-8 justify-center items-center">
                  <Button 
@@ -415,14 +359,14 @@ const Donate = () => {
                    size="huge" 
                    className="bg-primary hover:bg-primary-dark text-white font-black uppercase tracking-widest text-[11px] px-16 py-6 h-auto rounded-full shadow-2xl transition-all"
                  >
-                    Start monthly giving
+                    {d.finalPrimaryText}
                  </Button>
                  <Button 
                    onClick={() => handleOpenModal("5000")}
                    variant="outline" 
                    className="border-white/10 hover:bg-white/5 text-white font-black uppercase tracking-widest text-[11px] px-16 py-6 h-auto rounded-full transition-all"
                  >
-                    One-time donation
+                    {d.finalSecondaryText}
                  </Button>
               </div>
            </div>
@@ -442,10 +386,10 @@ const Donate = () => {
                 </span>
               </div>
               <DialogTitle className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tightest uppercase text-secondary">
-                Support Chirosuhrid
+                {d.modalTitle}
               </DialogTitle>
               <DialogDescription className="text-xs sm:text-sm text-secondary/70 font-medium">
-                100% of your gift directly funds rural students, elder support, and artisan self-reliance.
+                {d.modalDescription}
               </DialogDescription>
             </DialogHeader>
 
@@ -703,7 +647,7 @@ const Donate = () => {
                 </p>
                 <p className="text-[11px] leading-relaxed text-emerald-900/80 mt-0.5">
                   For instant 80G receipt, share your transaction confirmation to WhatsApp at{" "}
-                  <strong className="text-emerald-950">+91 97327 22238</strong>.
+                  <strong className="text-emerald-950">{siteSettings.whatsapp || "+91 98765 43210"}</strong>.
                 </p>
               </div>
             </div>

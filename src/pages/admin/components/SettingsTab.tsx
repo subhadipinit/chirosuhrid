@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useCMS } from "@/context/CMSContext";
-import { uploadMediaToSupabase } from "@/lib/supabase";
 import {
   Save,
   Building2,
@@ -9,30 +8,38 @@ import {
   Megaphone,
   UploadCloud,
   Check,
-  Database,
-  RefreshCw,
-  ExternalLink,
   Globe,
   Trash2,
-  Sparkles,
+  Share2,
+  Facebook,
+  Instagram,
+  Linkedin,
+  ExternalLink,
 } from "lucide-react";
+import { XLogo } from "@/components/icons/XLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_CARD_CLS,
+  ADMIN_INPUT_CLS,
+  uploadAdminFile,
+} from "./adminStyles";
+import { AdminPageHeader, AdminPageLinkSelect } from "./AdminUI";
 
 export const SettingsTab: React.FC = () => {
-  const { siteSettings, updateSiteSettings, isCloudConnected, isSyncing, syncWithCloud } = useCMS();
+  const { siteSettings, updateSiteSettings, siteContent, updateSiteContent } = useCMS();
 
-  // Local form state
   const [formData, setFormData] = useState({ ...siteSettings });
+  const [socialLinks, setSocialLinks] = useState({ ...siteContent.chrome.socialLinks });
   const [isDirty, setIsDirty] = useState(false);
+  const [isSocialDirty, setIsSocialDirty] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingFavicon, setIsUploadingFavicon] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
 
   useEffect(() => {
     if (!isDirty) {
@@ -40,330 +47,305 @@ export const SettingsTab: React.FC = () => {
     }
   }, [siteSettings, isDirty]);
 
-  const handleManualSync = async () => {
-    setIsSyncingCloud(true);
-    try {
-      await syncWithCloud();
-      toast.success("Cloud synchronization complete");
-    } catch {
-      toast.error("Cloud synchronization failed");
-    } finally {
-      setIsSyncingCloud(false);
+  useEffect(() => {
+    if (!isSocialDirty) {
+      setSocialLinks(siteContent.chrome.socialLinks);
     }
-  };
+  }, [siteContent.chrome.socialLinks, isSocialDirty]);
 
   const handleChange = (field: string, value: unknown) => {
     setIsDirty(true);
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleSocialChange = (
+    network: keyof typeof socialLinks,
+    value: string
+  ) => {
+    setIsSocialDirty(true);
+    setSocialLinks((prev) => ({ ...prev, [network]: value }));
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setIsUploadingLogo(true);
-    const uploadedUrl = await uploadMediaToSupabase(file);
+    const res = await uploadAdminFile(file, "image");
     setIsUploadingLogo(false);
-
-    if (uploadedUrl) {
-      handleChange("siteLogo", uploadedUrl);
-      toast.success("Website logo uploaded successfully");
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          handleChange("siteLogo", reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+    if (res?.url) handleChange("siteLogo", res.url);
   };
 
   const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setIsUploadingFavicon(true);
-    const uploadedUrl = await uploadMediaToSupabase(file);
+    const res = await uploadAdminFile(file, "image");
     setIsUploadingFavicon(false);
-
-    if (uploadedUrl) {
-      handleChange("siteFavicon", uploadedUrl);
-      toast.success("Favicon uploaded successfully");
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          handleChange("siteFavicon", reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+    if (res?.url) handleChange("siteFavicon", res.url);
   };
 
   const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setIsUploading(true);
-    const uploadedUrl = await uploadMediaToSupabase(file);
+    const res = await uploadAdminFile(file, "image");
     setIsUploading(false);
-
-    if (uploadedUrl) {
-      handleChange("upiQrImage", uploadedUrl);
-      toast.success("QR Code uploaded successfully");
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          handleChange("upiQrImage", reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+    if (res?.url) handleChange("upiQrImage", res.url);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     await updateSiteSettings(formData);
+    if (isSocialDirty) {
+      await updateSiteContent({
+        ...siteContent,
+        chrome: {
+          ...siteContent.chrome,
+          socialLinks: {
+            facebook: socialLinks.facebook.trim(),
+            instagram: socialLinks.instagram.trim(),
+            linkedin: socialLinks.linkedin.trim(),
+            twitter: socialLinks.twitter.trim(),
+          },
+        },
+      });
+    }
     setIsSaving(false);
     setIsDirty(false);
+    setIsSocialDirty(false);
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-5">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Organization & Site Registry</h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Configure trust branding, verified banking details, UPI QR channels, and public contacts
-          </p>
-        </div>
-
-        <Button
-          type="submit"
-          disabled={isSaving}
-          className="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs shadow-2xs gap-1.5 shrink-0"
-        >
-          {isSaving ? (
-            <div className="flex items-center gap-1.5">
-              <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+    <form onSubmit={handleSave} className="space-y-6">
+      <AdminPageHeader
+        title="Website & Bank Info"
+        description="Update your organization name, logo, donation bank details, contact numbers, and social media links"
+        actions={
+          <Button type="submit" disabled={isSaving} className={ADMIN_BTN_PRIMARY}>
+            {isSaving ? (
               <span>Saving...</span>
-            </div>
-          ) : (
-            <>
-              <Save className="w-3.5 h-3.5 stroke-[1.6]" />
-              <span>Save Settings</span>
-            </>
-          )}
-        </Button>
-      </div>
+            ) : (
+              <>
+                <Save className="w-4 h-4 stroke-[1.8]" />
+                <span>Save All Settings</span>
+              </>
+            )}
+          </Button>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* 1. Website Identity & Branding (Full Width Card) */}
-        <div className="lg:col-span-2 rounded-lg border border-stone-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-stone-100 mb-5 gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 text-stone-700 flex items-center justify-center font-bold">
-                <Globe className="w-4 h-4 stroke-[1.6]" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* 1. Organization Name & Logo */}
+        <div className={`lg:col-span-2 ${ADMIN_CARD_CLS} p-6`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 mb-6 gap-2">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-primary-dark border border-emerald-200/80 flex items-center justify-center">
+                <Globe className="w-5 h-5 stroke-[1.7]" />
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-stone-900">
-                  Website Identity & Branding
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Organization Name & Logo
                 </h3>
-                <p className="text-stone-500 text-[11px]">
-                  Public brand title, official emblem, mission tagline, and browser favicon
+                <p className="text-xs text-slate-500">
+                  Shown in the top menu, website bottom bar, and browser tab
                 </p>
               </div>
             </div>
-            <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono bg-stone-50 text-stone-600 border border-stone-200/80">
-              <Check className="w-3 h-3 text-emerald-700 stroke-[1.6]" />
-              Registry Synchronized
-            </span>
+            {isDirty || isSocialDirty ? (
+              <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                Unsaved changes
+              </span>
+            ) : (
+              <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-primary-dark border border-emerald-200">
+                <Check className="w-3.5 h-3.5 stroke-[2]" />
+                Up to date
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column: Website Name, Tagline & Browser Tab Preview */}
+            {/* Left Column */}
             <div className="space-y-4">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Website / Organization Name
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Organization Name
                 </Label>
                 <Input
                   value={formData.siteName || ""}
                   onChange={(e) => handleChange("siteName", e.target.value)}
                   placeholder="e.g. SUHRID"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className={ADMIN_INPUT_CLS}
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Appears on the header navigation, footer brand block, copyright line, and document title.
-                </p>
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Website Tagline / Mission Motto
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Short Mission Motto
                 </Label>
                 <Input
                   value={formData.siteTagline || ""}
                   onChange={(e) => handleChange("siteTagline", e.target.value)}
-                  placeholder="e.g. Sharing happiness to create an empowered, self-reliant rural world."
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  placeholder="e.g. Sharing happiness to create an empowered rural world."
+                  className={ADMIN_INPUT_CLS}
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Displayed in the footer brand intro and dynamically in the browser title bar.
-                </p>
               </div>
 
-              {/* Favicon Browser Tab Live Preview */}
-              <div className="pt-2">
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Browser Tab Live Preview
+              {/* Browser Tab Preview */}
+              <div className="pt-1">
+                <Label className="text-xs font-medium text-slate-500 block mb-2">
+                  How it looks in a browser tab
                 </Label>
-                <div className="p-3 bg-slate-100/90 rounded-lg border border-slate-200">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-md border border-slate-300/80 shadow-2xs max-w-full">
+                <div className="p-3.5 bg-slate-100 rounded-xl border border-slate-200">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white rounded-lg border border-slate-200 shadow-sm max-w-full">
                     {formData.siteFavicon ? (
                       <img
                         src={formData.siteFavicon}
-                        alt="Favicon"
-                        className="w-4 h-4 object-contain rounded-xs shrink-0"
+                        alt="Website icon"
+                        className="w-4 h-4 object-contain shrink-0"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src = "/favicon.ico";
                         }}
                       />
                     ) : (
-                      <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
                     )}
-                    <span className="text-xs font-medium text-slate-800 truncate max-w-[200px] sm:max-w-[280px]">
-                      {formData.siteName || "SUHRID"} — {formData.siteTagline || "Rural Empowerment"}
+                    <span className="text-xs font-medium text-secondary truncate max-w-[210px] sm:max-w-[280px]">
+                      {formData.siteName || "SUHRID"} —{" "}
+                      {formData.siteTagline || "Rural Empowerment"}
                     </span>
-                    <span className="text-slate-400 text-xs ml-1 hover:text-slate-600 cursor-pointer">×</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Logo & Favicon uploaders with preview */}
-            <div className="space-y-5">
-              {/* Logo field */}
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
-                <div className="flex items-center justify-between">
+            {/* Right Column: Logo & Small Website Icon */}
+            <div className="space-y-4">
+              {/* Logo */}
+              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <Label className="text-xs font-semibold text-slate-900 block">
-                      Website Brand Logo
+                    <Label className="text-sm font-semibold text-secondary block">
+                      Organization Logo
                     </Label>
-                    <span className="text-[11px] text-slate-500">Rendered in header & footer</span>
+                    <span className="text-xs text-slate-500">
+                      Shown at the top and bottom of the website
+                    </span>
                   </div>
                   {formData.siteLogo && (
                     <button
                       type="button"
                       onClick={() => handleChange("siteLogo", "")}
-                      className="text-[11px] text-red-600 hover:text-red-700 flex items-center gap-1 font-medium transition-colors"
+                      className="text-xs text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 font-medium"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="w-3.5 h-3.5" />
                       Remove
                     </button>
                   )}
                 </div>
 
-                <div className="flex gap-2">
-                  <Input
-                    value={formData.siteLogo || ""}
-                    onChange={(e) => handleChange("siteLogo", e.target.value)}
-                    placeholder="https://... or upload image"
-                    className="h-9 px-3 rounded-lg border-slate-300 text-xs font-mono bg-white focus:border-emerald-500 focus:ring-emerald-500/20"
+                <label className="w-full h-10 px-4 rounded-xl border border-dashed border-emerald-300 bg-white hover:bg-emerald-50 text-primary-dark font-medium text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                  <UploadCloud
+                    className={`w-4 h-4 stroke-[1.8] ${isUploadingLogo ? "animate-bounce" : ""}`}
                   />
-                  <label className="h-9 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-xs flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors">
-                    {isUploadingLogo ? (
-                      <div className="w-3.5 h-3.5 border-2 border-slate-400 border-t-emerald-600 rounded-full animate-spin" />
-                    ) : (
-                      <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
-                    )}
-                    <span>Upload</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleLogoUpload}
-                      disabled={isUploadingLogo}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
+                  <span>{isUploadingLogo ? "Uploading logo..." : "Upload Logo Image"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoUpload}
+                    disabled={isUploadingLogo}
+                    className="hidden"
+                  />
+                </label>
 
-                {/* Logo dual-preview */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">
-                      Light Header Preview
+                    <span className="text-xs font-medium text-slate-500 block mb-1">
+                      On White Background
                     </span>
-                    <div className="p-2.5 rounded-md bg-white border border-slate-200 flex items-center justify-center min-h-[52px]">
+                    <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-center min-h-[54px]">
                       {formData.siteLogo ? (
                         <img
                           src={formData.siteLogo}
-                          alt="Logo light preview"
+                          alt="Logo on white"
                           className="max-h-8 max-w-full object-contain"
                         />
                       ) : (
-                        <span className="text-[11px] text-slate-400 italic">Text mark: {formData.siteName || "SUHRID"}</span>
+                        <span className="text-xs font-medium text-slate-500">
+                          {formData.siteName || "SUHRID"}
+                        </span>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider block mb-1">
-                      Dark Footer Preview
+                    <span className="text-xs font-medium text-slate-500 block mb-1">
+                      On Dark Footer
                     </span>
-                    <div className="p-2.5 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center min-h-[52px]">
+                    <div className="p-3 rounded-lg bg-secondary border border-secondary flex items-center justify-center min-h-[54px]">
                       {formData.siteLogo ? (
                         <img
                           src={formData.siteLogo}
-                          alt="Logo dark preview"
+                          alt="Logo on dark"
                           className="max-h-8 max-w-full object-contain brightness-0 invert"
                         />
                       ) : (
-                        <span className="text-[11px] text-slate-500 italic">Text mark: {formData.siteName || "SUHRID"}</span>
+                        <span className="text-xs font-medium text-white/80">
+                          {formData.siteName || "SUHRID"}
+                        </span>
                       )}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Favicon field */}
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
-                <div className="flex items-center justify-between">
+              {/* Small Website Tab Icon */}
+              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <Label className="text-xs font-semibold text-slate-900 block">
-                      Browser Favicon Icon
+                    <Label className="text-sm font-semibold text-secondary block">
+                      Small Browser Tab Icon
                     </Label>
-                    <span className="text-[11px] text-slate-500">Square PNG, ICO, or SVG format</span>
+                    <span className="text-xs text-slate-500">
+                      Tiny square icon next to your website name in tabs
+                    </span>
                   </div>
                   {formData.siteFavicon && formData.siteFavicon !== "/favicon.ico" && (
                     <button
                       type="button"
                       onClick={() => handleChange("siteFavicon", "/favicon.ico")}
-                      className="text-[11px] text-slate-600 hover:text-slate-900 font-medium transition-colors"
+                      className="text-xs text-slate-600 hover:text-secondary font-medium"
                     >
-                      Reset default
+                      Use default
                     </button>
                   )}
                 </div>
 
-                <div className="flex gap-2">
-                  <Input
-                    value={formData.siteFavicon || ""}
-                    onChange={(e) => handleChange("siteFavicon", e.target.value)}
-                    placeholder="/favicon.ico or image URL"
-                    className="h-9 px-3 rounded-lg border-slate-300 text-xs font-mono bg-white focus:border-emerald-500 focus:ring-emerald-500/20"
-                  />
-                  <label className="h-9 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-xs flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors">
-                    {isUploadingFavicon ? (
-                      <div className="w-3.5 h-3.5 border-2 border-slate-400 border-t-emerald-600 rounded-full animate-spin" />
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
+                    {formData.siteFavicon ? (
+                      <img
+                        src={formData.siteFavicon}
+                        alt="Tab icon preview"
+                        className="w-6 h-6 object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/favicon.ico";
+                        }}
+                      />
                     ) : (
-                      <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
+                      <Globe className="w-4 h-4 text-slate-400" />
                     )}
-                    <span>Upload</span>
+                  </div>
+
+                  <label className="flex-1 h-10 px-4 rounded-xl border border-dashed border-emerald-300 bg-white hover:bg-emerald-50 text-primary-dark font-medium text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                    <UploadCloud
+                      className={`w-4 h-4 stroke-[1.8] ${
+                        isUploadingFavicon ? "animate-bounce" : ""
+                      }`}
+                    />
+                    <span>
+                      {isUploadingFavicon ? "Uploading..." : "Upload Square Icon (PNG)"}
+                    </span>
                     <input
                       type="file"
                       accept="image/*,.ico"
@@ -373,144 +355,123 @@ export const SettingsTab: React.FC = () => {
                     />
                   </label>
                 </div>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <div className="w-10 h-10 rounded-md bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
-                    {formData.siteFavicon ? (
-                      <img
-                        src={formData.siteFavicon}
-                        alt="Favicon preview"
-                        className="w-5 h-5 object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/favicon.ico";
-                        }}
-                      />
-                    ) : (
-                      <Globe className="w-4 h-4 text-slate-400" />
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-500 leading-tight">
-                    <p className="font-medium text-slate-700">Recommended: 32×32 or 64×64 PNG/ICO</p>
-                    <p>Appears next to the page title in all browser tabs and bookmarks.</p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 2. Official Bank Account Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
+        {/* 2. Bank Account Details */}
+        <div className={`${ADMIN_CARD_CLS} p-6 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-                <Building2 className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-primary-dark border border-emerald-200/80 flex items-center justify-center">
+                <Building2 className="w-5 h-5 stroke-[1.7]" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Bank Account (NEFT / RTGS)
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Donation Bank Account
                 </h3>
-                <p className="text-slate-500 text-xs">
-                  Displayed on the Donation page for official wire transfers
+                <p className="text-xs text-slate-500">
+                  Shown on your Donate page for bank transfers
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
                   Account Holder Name
                 </Label>
                 <Input
                   value={formData.accountName}
                   onChange={(e) => handleChange("accountName", e.target.value)}
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
                     Bank Name
                   </Label>
                   <Input
                     value={formData.bankName}
                     onChange={(e) => handleChange("bankName", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={ADMIN_INPUT_CLS}
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
                     Branch Name
                   </Label>
                   <Input
                     value={formData.branch}
                     onChange={(e) => handleChange("branch", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={ADMIN_INPUT_CLS}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
                     Account Number
                   </Label>
                   <Input
                     value={formData.accountNumber}
                     onChange={(e) => handleChange("accountNumber", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={`${ADMIN_INPUT_CLS} tabular-nums`}
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
                     IFSC Code
                   </Label>
                   <Input
                     value={formData.ifscCode}
                     onChange={(e) => handleChange("ifscCode", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono uppercase focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={`${ADMIN_INPUT_CLS} uppercase`}
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
                   Tax Exemption Note (80G)
                 </Label>
                 <Input
                   value={formData.taxExemption}
                   onChange={(e) => handleChange("taxExemption", e.target.value)}
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* 2. UPI & QR Code Settings */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
+        {/* 3. UPI & QR Code */}
+        <div className={`${ADMIN_CARD_CLS} p-6 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-                <QrCode className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-primary-dark border border-emerald-200/80 flex items-center justify-center">
+                <QrCode className="w-5 h-5 stroke-[1.7]" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Instant UPI & QR Code
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  UPI & Donation QR Code
                 </h3>
-                <p className="text-slate-500 text-xs">
-                  Mobile contributions via GPay, PhonePe, Paytm, and BHIM
+                <p className="text-xs text-slate-500">
+                  For donors paying with GPay, PhonePe, Paytm, or BHIM
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Official UPI VPA ID
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  UPI ID
                 </Label>
                 <Input
                   value={formData.upiId}
@@ -527,45 +488,45 @@ export const SettingsTab: React.FC = () => {
                     }
                   }}
                   placeholder="suhrid@sbi"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <Label className="text-xs font-medium text-slate-700">UPI QR Code Image</Label>
-                  <label className="text-xs font-medium text-emerald-600 hover:text-emerald-700 cursor-pointer flex items-center gap-1">
-                    <UploadCloud className="w-3.5 h-3.5" />
-                    {isUploading ? "Uploading..." : "Upload QR Image"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleQrUpload}
-                      className="hidden"
-                      disabled={isUploading}
-                    />
-                  </label>
-                </div>
-                <Input
-                  value={formData.upiQrImage}
-                  onChange={(e) => handleChange("upiQrImage", e.target.value)}
-                  placeholder="https://... or upload"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono text-xs focus:border-emerald-500 focus:ring-emerald-500/20"
-                />
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-secondary block">
+                  QR Code Image
+                </Label>
+                <label className="w-full h-10 px-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-primary-dark font-medium text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                  <UploadCloud
+                    className={`w-4 h-4 stroke-[1.8] ${isUploading ? "animate-bounce" : ""}`}
+                  />
+                  <span>{isUploading ? "Uploading QR..." : "Upload Custom QR Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleQrUpload}
+                    className="hidden"
+                    disabled={isUploading}
+                  />
+                </label>
               </div>
 
               {formData.upiQrImage && (
-                <div className="flex items-center gap-4 p-3.5 rounded-lg bg-slate-50 border border-slate-200/60">
-                  <div className="w-16 h-16 bg-white p-1 rounded-md border border-slate-200 shrink-0 flex items-center justify-center">
-                    <img src={formData.upiQrImage} alt="QR Code" className="w-full h-full object-contain" />
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div className="w-16 h-16 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center">
+                    <img
+                      src={formData.upiQrImage}
+                      alt="Donation QR Code"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-slate-900">Live QR Code</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Donors scan this in any UPI app for direct zero-fee contributions.
+                    <p className="text-sm font-semibold text-secondary">Donation QR Ready</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Donors can scan this directly on the Donate page.
                     </p>
-                    <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1 mt-1">
-                      <Check className="w-3 h-3" /> Active on Donation page
+                    <span className="text-xs text-primary-dark font-medium inline-flex items-center gap-1 mt-1">
+                      <Check className="w-3.5 h-3.5 stroke-[2]" /> Shown on Donate page
                     </span>
                   </div>
                 </div>
@@ -574,69 +535,69 @@ export const SettingsTab: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. Official Contact Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
+        {/* 4. Contact & Helpline Details */}
+        <div className={`${ADMIN_CARD_CLS} p-6 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-                <Phone className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-primary-dark border border-emerald-200/80 flex items-center justify-center">
+                <Phone className="w-5 h-5 stroke-[1.7]" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Helpline & Contact Details
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Contact & Helpline Info
                 </h3>
-                <p className="text-slate-500 text-xs">
-                  Displayed across header navigation, footer, and the Contact page
+                <p className="text-xs text-slate-500">
+                  Shown in the website footer and Contact Us page
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
                     Official Email
                   </Label>
                   <Input
                     type="email"
                     value={formData.contactEmail}
                     onChange={(e) => handleChange("contactEmail", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={ADMIN_INPUT_CLS}
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
                     Phone Number
                   </Label>
                   <Input
                     value={formData.contactPhone}
                     onChange={(e) => handleChange("contactPhone", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={ADMIN_INPUT_CLS}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                    WhatsApp Helpline
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
+                    WhatsApp Number
                   </Label>
                   <Input
                     value={formData.whatsapp}
                     onChange={(e) => handleChange("whatsapp", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={ADMIN_INPUT_CLS}
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                    Registered Headquarters
+                  <Label className="text-sm font-medium text-secondary block mb-1.5">
+                    Main Office Address
                   </Label>
                   <Input
                     value={formData.address}
                     onChange={(e) => handleChange("address", e.target.value)}
-                    className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                    className={ADMIN_INPUT_CLS}
                   />
                 </div>
               </div>
@@ -644,138 +605,192 @@ export const SettingsTab: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. Global Announcement Notice Banner */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
+        {/* 5. Top Notice Bar */}
+        <div className={`${ADMIN_CARD_CLS} p-6 flex flex-col justify-between`}>
           <div>
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-                <Megaphone className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-primary-dark border border-emerald-200/80 flex items-center justify-center">
+                <Megaphone className="w-5 h-5 stroke-[1.7]" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Global Alert & Notice Banner
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Top Website Notice Bar
                 </h3>
-                <p className="text-slate-500 text-xs">
-                  Broadcast relief alerts, urgent drives, and announcements site-wide
+                <p className="text-xs text-slate-500">
+                  Show an important announcement across the top of the whole website
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-3.5 rounded-lg bg-slate-50 border border-slate-200/60">
-                <div>
-                  <Label className="text-xs font-semibold text-slate-900">
-                    Display Banner on Website
+              <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                <div className="pr-3">
+                  <Label
+                    htmlFor="notice-toggle"
+                    className="text-sm font-medium text-secondary cursor-pointer block"
+                  >
+                    Show Notice Bar on Website
                   </Label>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Shows an eye-catching top banner to every visitor
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Turn on during special relief drives or urgent announcements
                   </p>
                 </div>
                 <Switch
+                  id="notice-toggle"
                   checked={formData.announcementEnabled}
                   onCheckedChange={(checked) => handleChange("announcementEnabled", checked)}
-                  className="data-[state=checked]:bg-emerald-600"
+                  className="data-[state=checked]:bg-primary"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Banner Message Text
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Notice Message
                 </Label>
                 <Input
                   value={formData.announcementMessage}
                   onChange={(e) => handleChange("announcementMessage", e.target.value)}
-                  placeholder="e.g. Winter Clothing Drive: Support 500+ rural elders this month!"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  placeholder="e.g. Winter Clothing Drive: Support 500 rural elders this month"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
 
-              <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Action Link URL (Optional)
-                </Label>
-                <Input
-                  value={formData.announcementLink}
-                  onChange={(e) => handleChange("announcementLink", e.target.value)}
-                  placeholder="/donate"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono text-xs focus:border-emerald-500 focus:ring-emerald-500/20"
-                />
-              </div>
+              <AdminPageLinkSelect
+                label="Page Opened When Visitors Click 'Learn More'"
+                value={formData.announcementLink}
+                onChange={(val) => handleChange("announcementLink", val)}
+                allowEmpty
+              />
             </div>
           </div>
         </div>
 
-        {/* 5. Supabase Cloud Infrastructure */}
-        <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-6 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4 mb-5">
+        {/* 6. Social Media Links */}
+        <div className={`lg:col-span-2 ${ADMIN_CARD_CLS} p-6`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 mb-5 gap-2">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                <Database className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-primary-dark border border-emerald-200/80 flex items-center justify-center">
+                <Share2 className="w-5 h-5 stroke-[1.7]" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Supabase Cloud Backend
-                  </h3>
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-medium flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                    Connected & Active
-                  </span>
-                </div>
-                <p className="text-slate-500 text-xs mt-0.5">
-                  PostgreSQL database persistence, public media storage, and secure authentication
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Social Media Links
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Shown in the website footer and mobile menu — leave any field blank to hide its icon
                 </p>
               </div>
             </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSyncingCloud}
-              onClick={handleManualSync}
-              className="h-8 px-3 rounded-lg border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 gap-1.5"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? "animate-spin" : ""}`} />
-              {isSyncingCloud ? "Syncing..." : "Force Cloud Sync"}
-            </Button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-            <div className="bg-white p-4 rounded-lg border border-slate-200">
-              <p className="text-[11px] text-slate-500 font-medium mb-1">Project Endpoint</p>
-              <p className="font-mono text-xs font-semibold text-slate-900 truncate">lkugausdmubnluspvpgr.supabase.co</p>
-              <p className="text-[11px] text-emerald-700 font-medium mt-1">✓ REST & Auth Online</p>
-            </div>
-
-            <div className="bg-white p-4 rounded-lg border border-slate-200">
-              <p className="text-[11px] text-slate-500 font-medium mb-1">Storage Bucket</p>
-              <p className="font-mono text-xs font-semibold text-slate-900">suhrid-media</p>
-              <p className="text-[11px] text-emerald-700 font-medium mt-1">✓ Public Media CDN Active</p>
-            </div>
-
-            <div className="bg-white p-4 rounded-lg border border-slate-200">
-              <p className="text-[11px] text-slate-500 font-medium mb-1">Database Architecture</p>
-              <p className="font-medium text-xs text-slate-900">Dual-Layer Sync</p>
-              <p className="text-[11px] text-slate-500 mt-1">PostgreSQL Tables + JSONB Backup</p>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p className="text-xs font-semibold text-slate-900">Native Database Tables</p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Run <code className="text-emerald-700 font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">supabase_schema.sql</code> in your Supabase SQL Editor to manage all tables natively.
-              </p>
+              <Label className="text-sm font-medium text-secondary mb-1.5 flex items-center gap-2">
+                <Facebook className="w-4 h-4 text-primary stroke-[1.7]" />
+                <span>Facebook Page URL</span>
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="url"
+                  value={socialLinks.facebook || ""}
+                  onChange={(e) => handleSocialChange("facebook", e.target.value)}
+                  placeholder="https://facebook.com/yourpage"
+                  className={ADMIN_INPUT_CLS}
+                />
+                {socialLinks.facebook && (
+                  <a
+                    href={socialLinks.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open Facebook link"
+                    className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white hover:border-primary/40 flex items-center justify-center text-slate-500 hover:text-primary transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4 stroke-[1.7]" />
+                  </a>
+                )}
+              </div>
             </div>
-            <a
-              href="https://supabase.com/dashboard/project/lkugausdmubnluspvpgr/sql"
-              target="_blank"
-              rel="noreferrer"
-              className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs inline-flex items-center gap-1.5 transition-colors shrink-0"
-            >
-              Open SQL Editor
-              <ExternalLink className="w-3 h-3" />
-            </a>
+
+            <div>
+              <Label className="text-sm font-medium text-secondary mb-1.5 flex items-center gap-2">
+                <Instagram className="w-4 h-4 text-primary stroke-[1.7]" />
+                <span>Instagram Profile URL</span>
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="url"
+                  value={socialLinks.instagram || ""}
+                  onChange={(e) => handleSocialChange("instagram", e.target.value)}
+                  placeholder="https://instagram.com/yourhandle"
+                  className={ADMIN_INPUT_CLS}
+                />
+                {socialLinks.instagram && (
+                  <a
+                    href={socialLinks.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open Instagram link"
+                    className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white hover:border-primary/40 flex items-center justify-center text-slate-500 hover:text-primary transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4 stroke-[1.7]" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium text-secondary mb-1.5 flex items-center gap-2">
+                <Linkedin className="w-4 h-4 text-primary stroke-[1.7]" />
+                <span>LinkedIn Page URL</span>
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="url"
+                  value={socialLinks.linkedin || ""}
+                  onChange={(e) => handleSocialChange("linkedin", e.target.value)}
+                  placeholder="https://linkedin.com/company/yourorg"
+                  className={ADMIN_INPUT_CLS}
+                />
+                {socialLinks.linkedin && (
+                  <a
+                    href={socialLinks.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open LinkedIn link"
+                    className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white hover:border-primary/40 flex items-center justify-center text-slate-500 hover:text-primary transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4 stroke-[1.7]" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium text-secondary mb-1.5 flex items-center gap-2">
+                <XLogo className="w-3.5 h-3.5 text-primary" />
+                <span>X (formerly Twitter) URL</span>
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="url"
+                  value={socialLinks.twitter || ""}
+                  onChange={(e) => handleSocialChange("twitter", e.target.value)}
+                  placeholder="https://x.com/yourhandle"
+                  className={ADMIN_INPUT_CLS}
+                />
+                {socialLinks.twitter && (
+                  <a
+                    href={socialLinks.twitter}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open X link"
+                    className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white hover:border-primary/40 flex items-center justify-center text-slate-500 hover:text-primary transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4 stroke-[1.7]" />
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

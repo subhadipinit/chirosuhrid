@@ -1,55 +1,85 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useCMS } from "@/context/CMSContext";
-import { RefreshCw, ArrowUpRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { RefreshCw, ExternalLink, Menu, ChevronRight } from "lucide-react";
 
 interface AdminHeaderProps {
   activeTabTitle: string;
+  onNavigateHome?: () => void;
+  onOpenMobileMenu?: () => void;
 }
 
-export const AdminHeader: React.FC<AdminHeaderProps> = ({ activeTabTitle }) => {
-  const { isCloudConnected, isSyncing, syncWithCloud } = useCMS();
+export const AdminHeader: React.FC<AdminHeaderProps> = ({
+  activeTabTitle,
+  onNavigateHome,
+  onOpenMobileMenu,
+}) => {
+  const { isSyncing, syncWithCloud } = useCMS();
 
   return (
-    <header className="h-14 bg-white border-b border-stone-200/80 px-6 md:px-8 flex items-center justify-between sticky top-0 z-30">
-      {/* Breadcrumb Title */}
-      <div className="flex items-center gap-2 text-xs">
-        <span className="font-mono text-stone-400">Admin</span>
-        <span className="text-stone-300">/</span>
-        <h1 className="font-medium text-stone-900 text-sm">{activeTabTitle}</h1>
-      </div>
+    <header className="h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-4 sm:px-6 md:px-8 sticky top-0 z-30 shrink-0">
+      <div className="max-w-6xl w-full h-full mx-auto flex items-center justify-between gap-4">
+        {/* Left: Mobile menu trigger + clean breadcrumb */}
+        <div className="flex items-center gap-3 min-w-0">
+          {onOpenMobileMenu && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Open menu"
+              className="md:hidden h-9 w-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-secondary flex items-center justify-center shrink-0 transition-colors"
+            >
+              <Menu className="w-4 h-4 stroke-[1.8]" />
+            </button>
+          )}
 
-      <div className="flex items-center gap-2.5">
-        {/* Cloud Connection Status Badge */}
-        <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-normal bg-stone-50 border border-stone-200/80 text-stone-600">
-          <span className={`w-1.5 h-1.5 rounded-full ${isCloudConnected ? "bg-emerald-600" : "bg-amber-600"}`} />
-          <span>{isCloudConnected ? "Supabase live" : "Local mode"}</span>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm min-w-0">
+            {onNavigateHome ? (
+              <button
+                type="button"
+                onClick={onNavigateHome}
+                className="hidden sm:inline text-slate-500 hover:text-primary-dark font-medium transition-colors"
+              >
+                Staff Portal
+              </button>
+            ) : (
+              <span className="hidden sm:inline text-slate-500 font-medium">Staff Portal</span>
+            )}
+            <ChevronRight className="hidden sm:inline w-4 h-4 text-slate-300 shrink-0" />
+            <span className="font-poppins font-semibold text-secondary text-sm sm:text-base truncate">
+              {activeTabTitle}
+            </span>
+          </nav>
         </div>
 
-        {/* Sync Button */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => syncWithCloud()}
-          disabled={isSyncing}
-          className="h-8 px-2.5 rounded-md border-stone-200 text-xs font-medium gap-1.5 bg-white hover:bg-stone-50 text-stone-700 shadow-none"
-          title="Refresh content from database"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 text-stone-400 ${isSyncing ? "animate-spin" : ""}`} />
-          <span>{isSyncing ? "Syncing..." : "Sync"}</span>
-        </Button>
+        {/* Right: Quiet Refresh + Clear Emerald Open Website CTA */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => syncWithCloud()}
+            disabled={isSyncing}
+            className="h-9 px-3 sm:px-3.5 rounded-xl text-slate-600 hover:text-secondary hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-2 transition-colors disabled:opacity-50"
+            title="Check for new messages or website updates"
+          >
+            <RefreshCw
+              className={`w-4 h-4 stroke-[1.7] ${
+                isSyncing ? "animate-spin text-primary" : "text-slate-500"
+              }`}
+            />
+            <span className="hidden sm:inline">
+              {isSyncing ? "Refreshing..." : "Refresh"}
+            </span>
+          </button>
 
-        {/* View Public Website */}
-        <Link
-          to="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-stone-950 h-8 px-2.5 rounded-md border border-stone-200 bg-white hover:bg-stone-50 transition-colors"
-        >
-          <span>View Site</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-stone-400" />
-        </Link>
+          <Link
+            to="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-9 px-3.5 sm:px-4 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-primary-dark text-sm font-medium inline-flex items-center gap-2 transition-colors"
+          >
+            <span>Open Website</span>
+            <ExternalLink className="w-3.5 h-3.5 stroke-[1.9]" />
+          </Link>
+        </div>
       </div>
     </header>
   );

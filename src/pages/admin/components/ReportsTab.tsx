@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useCMS, TransparencyReport } from "@/context/CMSContext";
-import { uploadMediaToSupabase } from "@/lib/supabase";
 import {
   FileText,
   Plus,
@@ -10,6 +9,7 @@ import {
   UploadCloud,
   Check,
   Calendar,
+  Link2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,30 +23,42 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLS,
+  ADMIN_INPUT_CLS,
+  ADMIN_SELECT_CLS,
+  ADMIN_TEXTAREA_CLS,
+  uploadAdminFile,
+} from "./adminStyles";
+import { AdminConfirmDialog, AdminPageHeader } from "./AdminUI";
 
 export const ReportsTab: React.FC = () => {
   const { reports, addReport, updateReport, deleteReport } = useCMS();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingReport, setEditingReport] = useState<TransparencyReport | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
-  // Form State
   const [title, setTitle] = useState("");
-  const [year, setYear] = useState("2023-2024");
-  const [category, setCategory] = useState<"Annual Impact" | "Financial Audit" | "Legal & 80G">("Annual Impact");
+  const [year, setYear] = useState("2025-2026");
+  const [category, setCategory] = useState<TransparencyReport["category"]>("Annual Impact");
   const [fileUrl, setFileUrl] = useState("");
   const [fileSize, setFileSize] = useState("1.2 MB");
   const [description, setDescription] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [showUrlBox, setShowUrlBox] = useState(false);
 
   const handleOpenAddModal = () => {
     setEditingReport(null);
     setTitle("");
-    setYear("2023-2024");
+    setYear("2025-2026");
     setCategory("Annual Impact");
     setFileUrl("/suhrid-impact-report.xlsx");
     setFileSize("1.2 MB");
     setDescription("");
+    setShowUrlBox(false);
     setIsModalOpen(true);
   };
 
@@ -58,6 +70,7 @@ export const ReportsTab: React.FC = () => {
     setFileUrl(report.fileUrl);
     setFileSize(report.fileSize || "1.0 MB");
     setDescription(report.description || "");
+    setShowUrlBox(false);
     setIsModalOpen(true);
   };
 
@@ -66,25 +79,19 @@ export const ReportsTab: React.FC = () => {
     if (!file) return;
 
     setIsUploading(true);
-    const uploadedUrl = await uploadMediaToSupabase(file);
+    const result = await uploadAdminFile(file, "document");
     setIsUploading(false);
 
-    if (uploadedUrl) {
-      setFileUrl(uploadedUrl);
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      setFileSize(`${sizeMb} MB`);
-      toast.success("Document uploaded successfully");
-    } else {
-      setFileUrl(URL.createObjectURL(file));
-      setFileSize(`${(file.size / 1024).toFixed(0)} KB`);
-      toast.info("Document loaded locally");
+    if (result) {
+      setFileUrl(result.url);
+      setFileSize(result.sizeLabel);
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !fileUrl.trim()) {
-      toast.error("Please provide Document Title and File URL");
+      toast.error("Please add a Document Title and upload a file");
       return;
     }
 
@@ -110,71 +117,61 @@ export const ReportsTab: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  const handleDelete = async (id: string, reportTitle: string) => {
-    if (window.confirm(`Are you sure you want to delete "${reportTitle}"?`)) {
-      await deleteReport(id);
-    }
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteReport(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Annual Filings & Audits</h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Public downloadable impact reports, audited balance sheets, and 80G filings
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Annual Reports & Documents"
+        countLabel={`${reports.length} documents`}
+        description="Upload yearly impact reports, audit statements, and 80G tax documents for donors"
+        actions={
+          <Button onClick={handleOpenAddModal} className={ADMIN_BTN_PRIMARY}>
+            <Plus className="w-4 h-4 stroke-[2]" />
+            <span>Upload Report</span>
+          </Button>
+        }
+      />
 
-        <Button
-          onClick={handleOpenAddModal}
-          className="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs shadow-2xs gap-1.5 shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5 stroke-[1.8]" />
-          <span>Upload Report</span>
-        </Button>
-      </div>
-
-      {/* Reports Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {reports.map((report) => (
           <div
             key={report.id}
-            className="rounded-lg border border-stone-200/80 bg-white p-4 shadow-2xs hover:border-stone-300 transition-colors flex flex-col justify-between"
+            className={`${ADMIN_CARD_CLS} p-5 hover:border-primary/40 transition-colors flex flex-col justify-between`}
           >
             <div>
-              {/* Category & Year Tag */}
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-stone-50 text-stone-700 border border-stone-200/80">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-primary-dark border border-emerald-200/80">
                   {report.category}
                 </span>
-                <span className="text-xs text-stone-500 font-mono flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
+                <span className="text-xs text-slate-500 flex items-center gap-1.5 tabular-nums">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 stroke-[1.7]" />
                   {report.year}
                 </span>
               </div>
 
-              {/* Title & Description */}
-              <div className="space-y-1.5 mb-3">
-                <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-700 mb-2">
-                  <FileText className="w-4 h-4 stroke-[1.6]" />
+              <div className="space-y-2 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center text-primary-dark mb-2.5">
+                  <FileText className="w-5 h-5 stroke-[1.7]" />
                 </div>
-                <h3 className="text-sm font-semibold text-stone-900 leading-snug">
+                <h3 className="text-base font-poppins font-semibold text-secondary leading-snug">
                   {report.title}
                 </h3>
                 {report.description && (
-                  <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-3 leading-relaxed">
                     {report.description}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Bottom File Actions */}
-            <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
-              <span className="text-[11px] text-stone-400 font-mono">
-                {report.fileSize || "PDF"}
+            <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-400 tabular-nums">
+                {report.fileSize || "Document"}
               </span>
 
               <div className="flex items-center gap-1.5">
@@ -183,27 +180,29 @@ export const ReportsTab: React.FC = () => {
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 h-7.5 px-2.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white font-medium text-xs transition-colors"
                 >
-                  <Download className="w-3 h-3 stroke-[1.6]" />
-                  Download
+                  <Download className="w-3.5 h-3.5 stroke-[1.8]" />
+                  <span>Open</span>
                 </a>
                 <Button
+                  type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => handleOpenEditModal(report)}
-                  className="h-7.5 px-2 rounded-md border-stone-200 bg-white hover:bg-stone-50 text-xs font-medium text-stone-700 shadow-none"
+                  className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:border-primary/40 hover:bg-emerald-50/40 text-xs font-medium text-secondary normal-case tracking-normal shadow-none gap-1"
                   title="Edit details"
                 >
-                  <Edit2 className="w-3 h-3 stroke-[1.6]" />
+                  <Edit2 className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
+                  <span>Edit</span>
                 </Button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(report.id, report.title)}
-                  className="w-7.5 h-7.5 rounded-md flex items-center justify-center text-stone-400 hover:text-rose-700 hover:bg-rose-50 transition-colors"
+                  onClick={() => setDeleteTarget({ id: report.id, title: report.title })}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors"
                   title="Delete Report"
+                  aria-label={`Delete ${report.title}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
+                  <Trash2 className="w-4 h-4 stroke-[1.7]" />
                 </button>
               </div>
             </div>
@@ -213,45 +212,51 @@ export const ReportsTab: React.FC = () => {
 
       {/* Upload / Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg bg-white border border-stone-200/80 text-stone-900 rounded-lg shadow-lg p-5 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg bg-white border border-slate-200 text-secondary rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold text-stone-900">
-              {editingReport ? "Edit Document Details" : "Upload Compliance Report"}
+            <DialogTitle className="text-lg font-poppins font-semibold text-secondary">
+              {editingReport ? "Edit Report Details" : "Upload Report or Document"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4 pt-2">
             <div>
-              <Label className="text-xs font-medium text-stone-700 block mb-1.5">
+              <Label className="text-sm font-medium text-secondary block mb-1.5">
                 Document Title <span className="text-rose-600">*</span>
               </Label>
               <Input
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Annual Activity Report 2023-24"
-                className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
+                placeholder="e.g. Annual Activity Report 2025-26"
+                className={ADMIN_INPUT_CLS}
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Financial Year</Label>
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Year
+                </Label>
                 <Input
                   required
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
-                  placeholder="2023-2024"
-                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
+                  placeholder="2025-2026"
+                  className={ADMIN_INPUT_CLS}
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Category</Label>
+                <Label className="text-sm font-medium text-secondary block mb-1.5">
+                  Document Type
+                </Label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value as TransparencyReport["category"])}
-                  className="w-full h-8.5 px-2.5 rounded-md border border-stone-200 bg-white text-xs text-stone-900 focus:outline-none focus:border-stone-400"
+                  onChange={(e) =>
+                    setCategory(e.target.value as TransparencyReport["category"])
+                  }
+                  className={ADMIN_SELECT_CLS}
                 >
                   <option value="Annual Impact">Annual Impact</option>
                   <option value="Financial Audit">Financial Audit</option>
@@ -260,71 +265,97 @@ export const ReportsTab: React.FC = () => {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label className="text-xs font-medium text-stone-700">Document URL / File</Label>
-                <label className="text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer flex items-center gap-1">
-                  <UploadCloud className="w-3.5 h-3.5 stroke-[1.6]" />
-                  {isUploading ? "Uploading..." : "Upload file (PDF/XLS)"}
-                  <input
-                    type="file"
-                    accept=".pdf,.xlsx,.xls,.doc,.docx"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    disabled={isUploading}
-                  />
-                </label>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-sm font-medium text-secondary">
+                  Document File (PDF or Excel) <span className="text-rose-600">*</span>
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => setShowUrlBox((prev) => !prev)}
+                  className="text-xs font-medium text-slate-500 hover:text-primary-dark inline-flex items-center gap-1"
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>{showUrlBox ? "Hide file link" : "Paste link instead"}</span>
+                </button>
               </div>
-              <Input
-                required
-                value={fileUrl}
-                onChange={(e) => setFileUrl(e.target.value)}
-                placeholder="/suhrid-impact-report.xlsx or https://..."
-                className="h-8.5 px-3 rounded-md border-stone-200 text-xs font-mono focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
-              />
+
+              <label className="w-full h-11 px-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-primary-dark font-medium text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                <UploadCloud
+                  className={`w-4 h-4 stroke-[1.8] ${isUploading ? "animate-bounce" : ""}`}
+                />
+                <span>
+                  {isUploading ? "Uploading file..." : "Upload PDF, Word, or Excel File"}
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.xlsx,.xls,.doc,.docx"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  disabled={isUploading}
+                />
+              </label>
+
+              {showUrlBox && (
+                <Input
+                  required
+                  value={fileUrl}
+                  onChange={(e) => setFileUrl(e.target.value)}
+                  placeholder="https://... or /file.pdf"
+                  className={ADMIN_INPUT_CLS}
+                />
+              )}
+
+              {fileUrl && (
+                <p className="text-xs text-primary-dark bg-emerald-50/60 px-3 py-2 rounded-lg border border-emerald-200/70 truncate">
+                  Attached file: {fileUrl} ({fileSize || "Ready"})
+                </p>
+              )}
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-stone-700 block mb-1.5">File Size Display</Label>
-              <Input
-                value={fileSize}
-                onChange={(e) => setFileSize(e.target.value)}
-                placeholder="e.g. 1.2 MB"
-                className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
-              />
-            </div>
-
-            <div>
-              <Label className="text-xs font-medium text-stone-700 block mb-1.5">Description (Optional)</Label>
+              <Label className="text-sm font-medium text-secondary block mb-1.5">
+                Short Summary (Optional)
+              </Label>
               <Textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief summary of audited disclosures or auditor sign-off..."
-                className="rounded-md border-stone-200 text-xs p-2.5 focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
+                placeholder="Write a brief note about what is inside this document..."
+                className={ADMIN_TEXTAREA_CLS}
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-stone-100 gap-2 sm:gap-0">
+            <DialogFooter className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsModalOpen(false)}
-                className="h-8 px-3 rounded-md border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 shadow-none"
+                className={ADMIN_BTN_SECONDARY}
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium gap-1.5 shadow-2xs"
-              >
-                <Check className="w-3.5 h-3.5 stroke-[1.8]" />
-                {editingReport ? "Save Changes" : "Save Report"}
+              <Button type="submit" className={ADMIN_BTN_PRIMARY}>
+                <Check className="w-4 h-4 stroke-[2]" />
+                <span>{editingReport ? "Save Changes" : "Save Report"}</span>
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      <AdminConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete This Document?"
+        description={
+          <p>
+            Are you sure you want to remove <strong>"{deleteTarget?.title}"</strong>?
+          </p>
+        }
+        confirmLabel="Delete Report"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

@@ -7,7 +7,8 @@ import { aboutData } from "@/data/about";
 import { useCMS } from "@/context/CMSContext";
 
 const About = () => {
-  const { teamMembers } = useCMS();
+  const { teamMembers, siteContent } = useCMS();
+  const a = siteContent.about;
   const members = teamMembers && teamMembers.length >= 3 ? teamMembers : aboutData.team.members;
   return (
     <div className="flex min-h-screen flex-col bg-[#F9FAFB]">
@@ -20,14 +21,14 @@ const About = () => {
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-12">
               <div className="max-w-4xl">
                 <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary-dark mb-8 block">
-                  {aboutData.hero.subtitle}
+                  {a.heroEyebrow}
                 </span>
                 <h1 className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tightest leading-[0.9] text-secondary">
-                  Founded on <span className="text-primary-dark tracking-tightest">Intentionality.</span>
+                  {a.heroTitle} <span className="text-primary-dark tracking-tightest">{a.heroHighlightWord}</span>
                 </h1>
               </div>
               <p className="text-xl md:text-2xl text-secondary/60 font-medium max-w-sm lg:mb-4">
-                {aboutData.hero.description}
+                {a.heroDescription}
               </p>
             </div>
           </div>
@@ -41,17 +42,17 @@ const About = () => {
                 <div className="absolute -inset-4 bg-primary/5 rounded-huge -rotate-2 scale-105 transition-transform group-hover:rotate-0 duration-700" />
                 <div className="relative aspect-[4/5] overflow-hidden rounded-huge shadow-2xl">
                   <img
-                    src={aboutData.genesis.image}
+                    src={a.genesisImage || aboutData.genesis.image}
                     alt="Founder"
                     className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000"
                   />
                   {/* Floating Date Card */}
                   <div className="absolute bottom-10 -right-6 md:-right-12 bg-white p-8 md:p-10 rounded-2xl shadow-huge max-w-[240px] animate-in slide-in-from-right-12 duration-1000 delay-500">
                     <div className="text-4xl font-black tracking-tightest text-primary-dark mb-2">
-                      {aboutData.genesis.year}
+                      {a.genesisYear}
                     </div>
                     <div className="text-[10px] font-black uppercase tracking-[0.2em] text-secondary/40 leading-tight">
-                      {aboutData.genesis.label}
+                      {a.genesisLabel}
                     </div>
                   </div>
                 </div>
@@ -59,14 +60,14 @@ const About = () => {
 
               <div>
                 <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary mb-12">
-                  {aboutData.genesis.title}
+                  {a.genesisTitle}
                 </h2>
                 <p className="text-xl md:text-2xl text-secondary/80 font-medium leading-relaxed mb-10">
-                  {aboutData.genesis.story}
+                  {a.genesisStory}
                 </p>
                 <Button variant="ghost" size="huge" className="text-secondary hover:text-primary transition-colors pr-0 font-black uppercase tracking-widest text-[11px]" asChild>
                   <Link to="/about/manifesto" className="flex items-center gap-4">
-                    Read the full Founding Manifesto <ArrowRight size={16} />
+                    {a.genesisLinkText} <ArrowRight size={16} />
                   </Link>
                 </Button>
               </div>
@@ -79,15 +80,15 @@ const About = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-24">
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary-dark mb-6 block">
-                {aboutData.journey.subtitle}
+                {a.journeyEyebrow}
               </span>
               <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary">
-                {aboutData.journey.title}
+                {a.journeyTitle}
               </h2>
             </div>
 
             <div className="grid gap-12 md:gap-24">
-              {aboutData.journey.milestones.map((milestone, idx) => (
+              {a.milestones.map((milestone, idx) => (
                 <div
                   key={idx}
                   className={`flex flex-col md:flex-row gap-8 md:gap-20 items-start ${idx % 2 === 1 ? 'md:flex-row-reverse' : ''
@@ -130,10 +131,10 @@ const About = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-24 text-center">
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary-dark mb-6 block">
-                {aboutData.team.subtitle}
+                {a.teamEyebrow}
               </span>
               <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary">
-                {aboutData.team.title}
+                {a.teamTitle}
               </h2>
             </div>
 
@@ -162,10 +163,10 @@ const About = () => {
                   </svg>
                 </div>
                 <h3 className="text-4xl md:text-5xl font-black tracking-tightest text-secondary leading-tight">
-                  জীব সেবাই শিব সেবা
+                  {a.philosophyQuote}
                 </h3>
                 <p className="mt-8 text-[10px] font-black uppercase tracking-[0.3em] text-secondary/30 group-hover:text-primary-dark transition-colors">
-                  Our Core Philosophy
+                  {a.philosophyLabel}
                 </p>
               </div>
 
@@ -188,10 +189,10 @@ const About = () => {
                 {/* Center Tile: Square Emerald Stat Card */}
                 <div className="aspect-square bg-primary-dark rounded-huge p-10 text-white flex flex-col items-center justify-center text-center group hover:scale-[1.02] transition-transform duration-500">
                   <div className="text-6xl lg:text-7xl font-black tracking-tightest mb-4">
-                    40+
+                    {a.mentorCountValue}
                   </div>
                   <div className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">
-                    Young Mentors Engaged
+                    {a.mentorCountLabel}
                   </div>
                 </div>
 
@@ -233,7 +234,7 @@ const About = () => {
         <section className="py-20 md:py-32 lg:py-40 bg-white border-t border-secondary/5">
           <div className="container mx-auto px-6 md:px-10">
             <div className="grid lg:grid-cols-3 gap-12 lg:gap-24">
-              {aboutData.values.map((value, idx) => (
+              {a.values.map((value, idx) => (
                 <div key={idx} className="pt-12 border-t-4 border-primary-dark">
                   <h3 className="text-2xl font-black tracking-tightest text-secondary mb-8">
                     {value.title}

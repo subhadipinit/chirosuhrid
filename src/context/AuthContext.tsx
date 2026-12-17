@@ -91,8 +91,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: data.user.email || email,
             role: "admin",
           });
-          toast.success("Welcome back, Admin!", {
-            description: "Authenticated with Supabase cloud database.",
+          toast.success("Welcome back!", {
+            description: "Your website editor is ready.",
           });
           setIsLoading(false);
           return { success: true };
@@ -102,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
       return {
         success: false,
-        error: "Supabase cloud authentication is not connected. Please verify your .env configuration.",
+        error: "Online sign-in is not available right now. Please try again later or contact support.",
       };
     } catch (err: unknown) {
       setIsLoading(false);

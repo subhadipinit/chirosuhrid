@@ -5,14 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Mail, Phone, MapPin, Clock, Send, Globe, MessageSquare } from "lucide-react";
 import { HeroSection } from "@/components/sections/HeroSection";
-import gamaImage from "@/assets/gama.jpeg";
 
 import { useState } from "react";
 import { toast } from "sonner";
 import { useCMS } from "@/context/CMSContext";
 
 const Contact = () => {
-  const { addInquiry, siteSettings } = useCMS();
+  const { addInquiry, siteSettings, siteContent } = useCMS();
+  const cp = siteContent.contactPage;
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -83,7 +83,7 @@ const Contact = () => {
     {
       icon: Clock,
       title: "Hours",
-      lines: ["Mon - Fri: 9:00 AM - 6:00 PM", "Sat: 9:00 AM - 1:00 PM"],
+      lines: cp.officeHours.length > 0 ? cp.officeHours : ["Mon - Fri: 9:00 AM - 6:00 PM", "Sat: 9:00 AM - 1:00 PM"],
       color: "bg-secondary/5 text-secondary"
     }
   ];
@@ -95,9 +95,9 @@ const Contact = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <HeroSection
-          title={<>Stay <span className="text-primary-dark">Connected</span></>}
-          description="Have questions or want to get involved? Reach out to our team and let's start a conversation about change."
-          image={gamaImage}
+          title={<>{cp.hero.title} <span className="text-primary-dark">{cp.hero.highlightWord}</span></>}
+          description={cp.hero.description}
+          image={cp.hero.image}
           alt="Contact Us"
           className="from-primary/90 via-primary/80 to-primary-light/70"
         />
@@ -110,10 +110,10 @@ const Contact = () => {
               <div className="lg:col-span-7">
                 <div className="mb-12 md:mb-16">
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-4 block">
-                    DIRECT INQUIRY
+                    {cp.formEyebrow}
                   </span>
                   <h2 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.85]">
-                    Drop us <br className="hidden sm:block" /> a line
+                    {cp.formTitle}
                   </h2>
                 </div>
 
@@ -234,19 +234,15 @@ const Contact = () => {
           <div className="container mx-auto px-6 md:px-10 text-center">
             <div className="mb-24">
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-4 block">
-                LOCAL IMPACT
+                {cp.regionalEyebrow}
               </span>
               <h2 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tightest leading-[0.9] uppercase text-secondary">
-                Regional <br className="hidden sm:block" /> Presence
+                {cp.regionalTitle}
               </h2>
             </div>
 
             <div className="grid md:grid-cols-3 gap-6 md:gap-8">
-              {[
-                { city: "Narsa", address: "Sabang, Paschim Medinipur", phone: "+91 1356897896" },
-                { city: "Gama", address: "Narayangarh, Paschim Medinipur", phone: "+91 1356897896" },
-                { city: "Midnapore", address: "Paschim Medinipur", phone: "+91 1356897896" }
-              ].map((office, idx) => (
+              {cp.offices.map((office, idx) => (
                 <div key={idx} className="bg-white p-8 md:p-12 rounded-[2rem] md:rounded-huge border border-secondary/5 hover:shadow-2xl transition-all duration-700 text-left">
                   <h3 className="text-xl md:text-2xl font-black tracking-tightest text-secondary uppercase mb-4 md:mb-6">{office.city} Office</h3>
                   <p className="text-secondary/50 text-sm md:text-base font-medium mb-4 md:mb-6 leading-relaxed">
@@ -266,7 +262,7 @@ const Contact = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="relative aspect-square md:aspect-[21/9] rounded-[2.5rem] md:rounded-[4rem] overflow-hidden group shadow-2xl ring-1 ring-secondary/5">
               <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3682.0790883797845!2d88.43123057407121!3d22.650839679436096!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39f89e523adb66f1%3A0x9ab71a877ebcfa2e!2sPulin%20Ave%2C%20Manikpur%2C%20Rajbari%2C%20Dum%20Dum%2C%20West%20Bengal%20700081!5e0!3m2!1sen!2sin!4v1776758702056!5m2!1sen!2sin"
+                src={cp.mapEmbedUrl}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}

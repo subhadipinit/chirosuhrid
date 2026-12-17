@@ -11,7 +11,8 @@ import { centersData } from "@/data/centers";
 import { useCMS } from "@/context/CMSContext";
 
 const CenterNarsa = () => {
-  const { centers } = useCMS();
+  const { centers, siteContent } = useCMS();
+  const cp = siteContent.centersPage;
   const center = centers.find(c => c.id === "nasra" || c.id === "narsa") || centersData.find(c => c.id === "nasra" || c.id === "narsa")!;
 
   return (
@@ -22,7 +23,7 @@ const CenterNarsa = () => {
         {/* Hero Section */}
         <HeroSection 
           title={center.name}
-          description="Our flagship center empowering communities through education, health, and skill development"
+          description={cp.detailHeroDescriptions.narsa}
           image={center.image}
           alt={center.name}
           className="from-primary/90 via-primary/80 to-primary-light/70"
@@ -37,10 +38,10 @@ const CenterNarsa = () => {
             <div className="grid lg:grid-cols-12 gap-16 items-start">
               <div className="lg:col-span-5">
                 <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block">
-                  HUB OF ACTIVITY
+                  {cp.detailSectionLabels.aboutEyebrowNarsa}
                 </span>
                 <h2 className="text-5xl md:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.85] mb-8">
-                  About <br /> the Center
+                  {cp.detailSectionLabels.aboutHeading}
                 </h2>
               </div>
               <div className="lg:col-span-7">
@@ -61,10 +62,10 @@ const CenterNarsa = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-20">
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary-dark mb-4 block text-center">
-                CENTER INITIATIVES
+                {cp.detailSectionLabels.programsEyebrow}
               </span>
               <h2 className="text-5xl md:text-8xl font-black tracking-tightest text-secondary uppercase leading-[0.85] text-center">
-                Our Programs
+                {cp.detailSectionLabels.programsHeading}
               </h2>
             </div>
 
@@ -99,8 +100,8 @@ const CenterNarsa = () => {
 
         {/* Gallery Section */}
         <GallerySection 
-          title="Center Moments" 
-          subtitle="Glimpses of our activities and the lives we're touching daily" 
+          title={cp.detailSectionLabels.galleryTitleNarsa} 
+          subtitle={cp.detailSectionLabels.gallerySubtitleNarsa} 
           images={center.gallery} 
         />
 
@@ -113,7 +114,7 @@ const CenterNarsa = () => {
                <div className="relative z-10 grid lg:grid-cols-2 gap-20 items-center">
                  <div>
                     <h2 className="text-4xl md:text-6xl font-black tracking-tightest leading-[0.9] mb-12 uppercase">
-                      Visit Us <br /> in person
+                      {cp.detailSectionLabels.visitTitle}
                     </h2>
                     
                     <div className="space-y-8">

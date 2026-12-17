@@ -32,7 +32,8 @@ const categories = [
 ] as const;
 
 export const Events: React.FC = () => {
-  const { events, addInquiry } = useCMS();
+  const { events, addInquiry, siteContent } = useCMS();
+  const ep = siteContent.eventsPage;
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [statusFilter, setStatusFilter] = useState<"all" | "upcoming" | "active" | "completed">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -112,16 +113,16 @@ export const Events: React.FC = () => {
             <div className="max-w-4xl">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary-dark font-black text-xs uppercase tracking-widest mb-6">
                 <Sparkles className="w-3.5 h-3.5" />
-                Community Mobilization & Outreach
+                {ep.heroBadge}
               </div>
 
               <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tightest leading-[0.95] text-secondary mb-8">
-                Grassroots Gatherings <br />
-                <span className="text-primary-dark">& Health Camps.</span>
+                {ep.heroTitle} <br />
+                <span className="text-primary-dark">{ep.heroHighlightWord}</span>
               </h1>
 
               <p className="text-lg md:text-2xl text-secondary/70 font-medium leading-relaxed max-w-2xl mb-10">
-                Direct on-ground interventions bringing specialist doctors, eye checkups, student workshops, and elderly care directly to rural communities across Bengal.
+                {ep.heroDescription}
               </p>
 
               <div className="flex flex-wrap items-center gap-4">
@@ -129,14 +130,14 @@ export const Events: React.FC = () => {
                   href="#events-list"
                   className="px-8 py-4 rounded-full bg-secondary text-white font-black text-xs uppercase tracking-widest hover:bg-black transition-all shadow-lg flex items-center gap-2"
                 >
-                  Explore Schedule
+                  {ep.primaryBtnText}
                   <ArrowRight className="w-4 h-4" />
                 </a>
                 <Link
-                  to="/contact"
+                  to={ep.secondaryBtnHref}
                   className="px-8 py-4 rounded-full bg-white text-secondary font-black text-xs uppercase tracking-widest hover:bg-stone-100 transition-all border border-secondary/10 shadow-sm"
                 >
-                  Request a Camp in your Village
+                  {ep.secondaryBtnText}
                 </Link>
               </div>
             </div>
@@ -152,7 +153,7 @@ export const Events: React.FC = () => {
                   <div className="lg:col-span-7 p-8 md:p-14 lg:p-16 z-10">
                     <div className="flex items-center gap-3 mb-6">
                       <span className="px-3.5 py-1 rounded-full bg-primary-dark text-white text-[10px] font-black uppercase tracking-widest">
-                        Spotlight Initiative
+                        {ep.spotlightBadge}
                       </span>
                       <span
                         className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
@@ -466,26 +467,26 @@ export const Events: React.FC = () => {
             <div className="max-w-4xl mx-auto bg-primary text-white rounded-5xl p-10 md:p-16 text-center relative overflow-hidden shadow-2xl">
               <div className="relative z-10">
                 <span className="text-[11px] font-black uppercase tracking-[0.3em] text-white/80 block mb-4">
-                  BRING AN INITIATIVE TO YOUR LOCAL AREA
+                  {ep.ctaEyebrow}
                 </span>
                 <h2 className="text-4xl md:text-6xl font-black tracking-tightest mb-6">
-                  Want to Host a Health Camp or Educational Workshop?
+                  {ep.ctaTitle}
                 </h2>
                 <p className="text-white/80 text-lg md:text-xl font-medium max-w-2xl mx-auto mb-10 leading-relaxed">
-                  We collaborate with village panchayats, community schools, and local volunteers to set up free medical camps and eye screening programs.
+                  {ep.ctaDescription}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                   <Button
                     className="bg-secondary text-white hover:bg-black rounded-full px-10 py-7 h-auto font-black uppercase tracking-widest text-xs shadow-xl"
                     asChild
                   >
-                    <Link to="/contact">Submit Camp Request</Link>
+                    <Link to={ep.ctaPrimaryHref}>{ep.ctaPrimaryText}</Link>
                   </Button>
                   <Button
                     className="bg-white/20 hover:bg-white/30 text-white rounded-full px-10 py-7 h-auto font-black uppercase tracking-widest text-xs border border-white/30"
                     asChild
                   >
-                    <Link to="/volunteer">Join as a Medical Volunteer</Link>
+                    <Link to={ep.ctaSecondaryHref}>{ep.ctaSecondaryText}</Link>
                   </Button>
                 </div>
               </div>

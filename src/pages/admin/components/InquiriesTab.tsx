@@ -12,7 +12,6 @@ import {
   MapPin,
   GraduationCap,
   HeartHandshake,
-  UserCheck,
   Edit3,
   Save,
   X,
@@ -21,7 +20,6 @@ import {
   AlertCircle,
   RotateCcw,
   Send,
-  Building2,
   ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +33,15 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLS,
+  ADMIN_INPUT_CLS,
+  ADMIN_SELECT_CLS,
+  ADMIN_TEXTAREA_CLS,
+} from "./adminStyles";
+import { AdminConfirmDialog, AdminPageHeader } from "./AdminUI";
 
 const ROLE_LABELS: Record<string, string> = {
   education: "Education Support",
@@ -75,7 +82,6 @@ export function parseInquiry(inq: Inquiry): ParsedInquiry {
   let subject = String(data.subject || "").trim();
   let cleanMessage = String(inq.message || "").trim();
 
-  // If legacy formatted string: "[Volunteer Application] Location: ... | Role Interest: ... | Availability: ... | Note: ..."
   if (cleanMessage.startsWith("[Volunteer Application]")) {
     const locMatch = cleanMessage.match(/Location:\s*([^|]+)/i);
     const intMatch = cleanMessage.match(/Role Interest:\s*([^|]+)/i);
@@ -98,20 +104,33 @@ export function parseInquiry(inq: Inquiry): ParsedInquiry {
   }
 
   const roleKey = roleInterest.toLowerCase();
-  const roleLabel = ROLE_LABELS[roleKey] || (roleInterest ? roleInterest.charAt(0).toUpperCase() + roleInterest.slice(1) : "Community Service");
+  const roleLabel =
+    ROLE_LABELS[roleKey] ||
+    (roleInterest
+      ? roleInterest.charAt(0).toUpperCase() + roleInterest.slice(1)
+      : "Community Service");
 
   const avKey = availability.toLowerCase();
-  const availabilityLabel = AVAILABILITY_LABELS[avKey] || (availability ? availability.charAt(0).toUpperCase() + availability.slice(1) : "Flexible");
+  const availabilityLabel =
+    AVAILABILITY_LABELS[avKey] ||
+    (availability
+      ? availability.charAt(0).toUpperCase() + availability.slice(1)
+      : "Flexible");
 
   if (isVolunteer) {
-    cleanMessage = note || cleanMessage.replace(/^\[Volunteer Application\].*?Note:\s*/is, "").trim();
+    cleanMessage =
+      note || cleanMessage.replace(/^\[Volunteer Application\].*?Note:\s*/is, "").trim();
     if (!cleanMessage || cleanMessage.toLowerCase() === "none") {
-      cleanMessage = `Volunteer Application for ${roleLabel}`;
+      cleanMessage = `Volunteer Sign-up for ${roleLabel}`;
     }
   }
 
   return {
-    displayType: isVolunteer ? "Volunteer Application" : isContact ? "Contact Inquiry" : "General Submission",
+    displayType: isVolunteer
+      ? "Volunteer Sign-up"
+      : isContact
+      ? "Contact Message"
+      : "General Message",
     isVolunteer,
     isContact,
     city,
@@ -120,8 +139,8 @@ export function parseInquiry(inq: Inquiry): ParsedInquiry {
     availability,
     availabilityLabel,
     note,
-    subject: subject || (isContact ? "General Inquiry" : ""),
-    cleanMessage: cleanMessage || "No message provided",
+    subject: subject || (isContact ? "General Question" : ""),
+    cleanMessage: cleanMessage || "No message written",
   };
 }
 
@@ -132,8 +151,8 @@ export const InquiriesTab: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeInquiry, setActiveInquiry] = useState<Inquiry | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
-  // Edit State
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [editFormData, setEditFormData] = useState({
     name: "",
@@ -150,7 +169,7 @@ export const InquiriesTab: React.FC = () => {
   const filteredInquiries = inquiries.filter((inq) => {
     const matchesStatus = statusFilter === "all" || inq.status === statusFilter;
     const matchesType = typeFilter === "all" || inq.type === typeFilter;
-    
+
     if (!matchesStatus || !matchesType) return false;
     if (!searchQuery.trim()) return true;
 
@@ -196,8 +215,8 @@ export const InquiriesTab: React.FC = () => {
         phone: editFormData.phone.trim(),
         status: editFormData.status,
         message: isVolunteer
-          ? (cleanNote || `Volunteer application for ${roleTitle}`)
-          : (cleanNote || editFormData.subject),
+          ? cleanNote || `Volunteer sign-up for ${roleTitle}`
+          : cleanNote || editFormData.subject,
         data: {
           ...activeInquiry.data,
           city: editFormData.city.trim(),
@@ -221,11 +240,11 @@ export const InquiriesTab: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (window.confirm(`Delete submission from "${name}"? This action cannot be undone.`)) {
-      await deleteInquiry(id);
-      if (activeInquiry?.id === id) setActiveInquiry(null);
-    }
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteInquiry(deleteTarget.id);
+    if (activeInquiry?.id === deleteTarget.id) setActiveInquiry(null);
+    setDeleteTarget(null);
   };
 
   const newCount = inquiries.filter((i) => i.status === "new").length;
@@ -236,74 +255,71 @@ export const InquiriesTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Inquiries & Applications</h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Incoming volunteer applications, partnership proposals, and public contact submissions
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="px-2.5 py-1 rounded-md text-xs font-mono tabular-nums bg-stone-50 text-stone-600 border border-stone-200">
-            Total: {inquiries.length}
-          </span>
-          {newCount > 0 && (
-            <span className="px-2.5 py-1 rounded-md text-xs font-mono tabular-nums bg-amber-50 text-amber-900 border border-amber-200 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-              {newCount} pending
+      <AdminPageHeader
+        title="Messages & Volunteer Requests"
+        countLabel={`${inquiries.length} total`}
+        description="Read messages and volunteer sign-ups sent from your public website"
+        actions={
+          newCount > 0 ? (
+            <span className="px-3 py-1.5 rounded-full text-xs font-medium tabular-nums bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-500" />
+              {newCount} waiting for reply
             </span>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Search and Filters Bar */}
-      <div className="bg-white border border-stone-200/80 rounded-lg p-3 space-y-2.5 shadow-2xs">
+      {/* Search & Filters */}
+      <div className={`${ADMIN_CARD_CLS} p-4 space-y-3`}>
         <div className="relative">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 stroke-[1.6]" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 stroke-[1.7]" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, phone, city, or message keyword..."
-            className="pl-9 h-8.5 text-xs bg-stone-50/70 border-stone-200 focus-visible:bg-white rounded-md transition-colors"
+            placeholder="Search by person's name, phone, email, or city..."
+            className={`${ADMIN_INPUT_CLS} pl-10 pr-9`}
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-secondary p-1"
+              aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5 stroke-[1.6]" />
+              <X className="w-4 h-4 stroke-[1.7]" />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-stone-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
           {/* Status Filters */}
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="text-xs font-medium text-stone-400 mr-1 flex items-center gap-1">
-              <Filter className="w-3 h-3 stroke-[1.6]" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-500 mr-1 inline-flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5 stroke-[1.7]" />
               Status:
             </span>
             {[
               { id: "all", label: "All", count: inquiries.length },
-              { id: "new", label: "New", count: newCount },
+              { id: "new", label: "Needs Reply", count: newCount },
               { id: "in_progress", label: "In Progress", count: inProgressCount },
-              { id: "resolved", label: "Resolved", count: resolvedCount },
+              { id: "resolved", label: "Replied", count: resolvedCount },
             ].map((st) => (
               <button
                 key={st.id}
+                type="button"
                 onClick={() => setStatusFilter(st.id)}
-                className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                className={`h-8 px-3 rounded-xl text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
                   statusFilter === st.id
-                    ? "bg-stone-900 text-white"
-                    : "bg-stone-50 text-stone-600 hover:bg-stone-100 border border-stone-200/80"
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-slate-50 text-slate-600 hover:bg-emerald-50/60 hover:text-primary-dark border border-slate-200/80"
                 }`}
               >
                 <span>{st.label}</span>
                 <span
-                  className={`text-[10px] font-mono tabular-nums px-1 py-0.2 rounded ${
-                    statusFilter === st.id ? "bg-white/20 text-white" : "bg-stone-200/60 text-stone-600"
+                  className={`text-xs tabular-nums px-1.5 py-0.5 rounded-full ${
+                    statusFilter === st.id
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-200/70 text-slate-600"
                   }`}
                 >
                   {st.count}
@@ -313,20 +329,21 @@ export const InquiriesTab: React.FC = () => {
           </div>
 
           {/* Type Filters */}
-          <div className="flex items-center gap-1">
-            <span className="text-xs font-medium text-stone-400 mr-1">Type:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-500 mr-1">Type:</span>
             {[
               { id: "all", label: "All" },
-              { id: "volunteer", label: "Volunteer" },
-              { id: "contact", label: "Contact" },
+              { id: "volunteer", label: "Volunteers" },
+              { id: "contact", label: "Messages" },
             ].map((tp) => (
               <button
                 key={tp.id}
+                type="button"
                 onClick={() => setTypeFilter(tp.id)}
-                className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors ${
+                className={`h-8 px-3 rounded-xl text-xs font-medium transition-colors ${
                   typeFilter === tp.id
-                    ? "bg-stone-900 text-white"
-                    : "bg-stone-50 text-stone-600 hover:bg-stone-100 border border-stone-200/80"
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-slate-50 text-slate-600 hover:bg-emerald-50/60 hover:text-primary-dark border border-slate-200/80"
                 }`}
               >
                 {tp.label}
@@ -337,60 +354,61 @@ export const InquiriesTab: React.FC = () => {
       </div>
 
       {/* Inquiries List */}
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         {filteredInquiries.map((inq) => {
           const parsed = parseInquiry(inq);
           return (
             <div
               key={inq.id}
-              className="rounded-lg border border-stone-200/80 bg-white p-4 hover:border-stone-300 transition-colors flex flex-col md:flex-row md:items-start justify-between gap-4"
+              className={`${ADMIN_CARD_CLS} p-5 hover:border-primary/40 transition-colors flex flex-col md:flex-row md:items-start justify-between gap-4`}
             >
-              <div className="space-y-2.5 min-w-0 flex-1">
+              <div className="space-y-3 min-w-0 flex-1">
                 {/* Header Row */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-stone-900">
+                  <span className="text-base font-poppins font-semibold text-secondary">
                     {inq.name}
                   </span>
 
-                  {/* Type Badge */}
                   <span
-                    className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded border ${
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${
                       parsed.isVolunteer
-                        ? "bg-emerald-50 text-emerald-900 border-emerald-200"
-                        : "bg-stone-100 text-stone-800 border-stone-200"
+                        ? "bg-emerald-50 text-primary-dark border-emerald-200"
+                        : "bg-slate-100 text-slate-700 border-slate-200"
                     }`}
                   >
                     {parsed.isVolunteer ? (
-                      <HeartHandshake className="w-3 h-3 text-emerald-700 stroke-[1.6]" />
+                      <HeartHandshake className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
                     ) : (
-                      <Mail className="w-3 h-3 text-stone-600 stroke-[1.6]" />
+                      <Mail className="w-3.5 h-3.5 text-slate-600 stroke-[1.7]" />
                     )}
                     {parsed.displayType}
                   </span>
 
-                  {/* Inline Status Dropdown */}
+                  {/* Status Selector */}
                   <div className="relative inline-flex items-center">
                     <select
                       value={inq.status}
-                      onChange={(e) => updateInquiryStatus(inq.id, e.target.value as Inquiry["status"])}
-                      className={`text-[11px] font-mono pl-2 pr-5 py-0.5 rounded border appearance-none cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-stone-400 ${
+                      onChange={(e) =>
+                        updateInquiryStatus(inq.id, e.target.value as Inquiry["status"])
+                      }
+                      aria-label={`Change status for ${inq.name}`}
+                      className={`text-xs font-medium pl-2.5 pr-7 py-1 rounded-full border appearance-none cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 ${
                         inq.status === "new"
-                          ? "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100/70"
+                          ? "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100/70"
                           : inq.status === "in_progress"
-                          ? "bg-stone-100 text-stone-800 border-stone-200 hover:bg-stone-200/70"
-                          : "bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/70"
+                          ? "bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200/70"
+                          : "bg-emerald-50 text-primary-dark border-emerald-200 hover:bg-emerald-100/70"
                       }`}
                     >
-                      <option value="new">New</option>
+                      <option value="new">Needs Reply</option>
                       <option value="in_progress">In Progress</option>
-                      <option value="resolved">Resolved</option>
+                      <option value="resolved">Replied</option>
                     </select>
-                    <ChevronDown className="w-3 h-3 text-stone-400 absolute right-1.5 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2 pointer-events-none" />
                   </div>
 
-                  {/* Timestamp */}
-                  <span className="text-xs text-stone-400 font-mono tabular-nums flex items-center gap-1 ml-auto md:ml-1">
-                    <Clock className="w-3 h-3 text-stone-400 stroke-[1.6]" />
+                  <span className="text-xs text-slate-400 tabular-nums flex items-center gap-1 ml-auto md:ml-1">
+                    <Clock className="w-3.5 h-3.5 text-slate-400 stroke-[1.6]" />
                     {new Date(inq.createdAt).toLocaleDateString(undefined, {
                       month: "short",
                       day: "numeric",
@@ -400,24 +418,26 @@ export const InquiriesTab: React.FC = () => {
                 </div>
 
                 {/* Contact Row */}
-                <div className="flex flex-wrap items-center gap-4 text-xs text-stone-600">
+                <div className="flex flex-wrap items-center gap-4 text-xs sm:text-[13px] text-slate-600">
                   {inq.email && (
                     <a
                       href={`mailto:${inq.email}?subject=${encodeURIComponent(
-                        parsed.isVolunteer ? "SUHRID Volunteer Application" : "Regarding your inquiry with SUHRID"
+                        parsed.isVolunteer
+                          ? "SUHRID Volunteer Application"
+                          : "Regarding your message to SUHRID"
                       )}`}
-                      className="flex items-center gap-1.5 text-stone-600 hover:text-stone-900 font-mono transition-colors"
+                      className="flex items-center gap-1.5 text-slate-600 hover:text-primary-dark transition-colors"
                     >
-                      <Mail className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
+                      <Mail className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
                       <span>{inq.email}</span>
                     </a>
                   )}
                   {inq.phone && (
                     <a
                       href={`tel:${inq.phone}`}
-                      className="flex items-center gap-1.5 text-stone-600 hover:text-stone-900 font-mono transition-colors"
+                      className="flex items-center gap-1.5 text-slate-600 hover:text-primary-dark transition-colors"
                     >
-                      <Phone className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
+                      <Phone className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
                       <span>{inq.phone}</span>
                     </a>
                   )}
@@ -425,62 +445,62 @@ export const InquiriesTab: React.FC = () => {
 
                 {/* Structured Highlights */}
                 {parsed.isVolunteer ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {parsed.city && (
-                      <span className="inline-flex items-center gap-1 text-[11px] bg-stone-50 border border-stone-200/80 text-stone-700 px-2 py-0.5 rounded font-mono">
-                        <MapPin className="w-3 h-3 text-stone-400 stroke-[1.6]" />
+                      <span className="inline-flex items-center gap-1 text-xs bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">
+                        <MapPin className="w-3 h-3 text-slate-400 stroke-[1.7]" />
                         <span>{parsed.city}</span>
                       </span>
                     )}
                     {parsed.roleLabel && (
-                      <span className="inline-flex items-center gap-1 text-[11px] bg-emerald-50 text-emerald-900 px-2 py-0.5 rounded border border-emerald-200 font-mono">
-                        <GraduationCap className="w-3 h-3 text-emerald-700 stroke-[1.6]" />
+                      <span className="inline-flex items-center gap-1 text-xs bg-emerald-50 text-primary-dark px-2.5 py-0.5 rounded-full border border-emerald-200">
+                        <GraduationCap className="w-3 h-3 text-primary stroke-[1.7]" />
                         <span>{parsed.roleLabel}</span>
                       </span>
                     )}
                     {parsed.availabilityLabel && (
-                      <span className="inline-flex items-center gap-1 text-[11px] bg-stone-50 border border-stone-200/80 text-stone-700 px-2 py-0.5 rounded font-mono">
-                        <Clock className="w-3 h-3 text-stone-400 stroke-[1.6]" />
+                      <span className="inline-flex items-center gap-1 text-xs bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">
+                        <Clock className="w-3 h-3 text-slate-400 stroke-[1.7]" />
                         <span>{parsed.availabilityLabel}</span>
                       </span>
                     )}
                   </div>
                 ) : (
                   parsed.subject && (
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-stone-700">
-                      <MessageSquare className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
-                      <span>Subject: {parsed.subject}</span>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-secondary">
+                      <MessageSquare className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
+                      <span>Topic: {parsed.subject}</span>
                     </div>
                   )
                 )}
 
-                {/* Message / Personal Note */}
                 {parsed.cleanMessage && (
-                  <p className="text-xs text-stone-600 bg-stone-50/70 p-2.5 rounded-md border border-stone-200/60 leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-slate-600 bg-slate-50/80 p-3 rounded-xl border border-slate-200/70 leading-relaxed">
                     {parsed.cleanMessage}
                   </p>
                 )}
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center pt-2 md:pt-0">
+              <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
                 <Button
+                  type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => handleOpenDetail(inq)}
-                  className="h-8 px-2.5 rounded-md border-stone-200 hover:bg-stone-50 text-xs font-medium text-stone-700 gap-1.5 shadow-none"
+                  className={ADMIN_BTN_SECONDARY}
                 >
-                  <Eye className="w-3.5 h-3.5 stroke-[1.6] text-stone-400" />
-                  Review
+                  <Eye className="w-4 h-4 text-primary stroke-[1.7]" />
+                  <span>Open</span>
                 </Button>
 
                 <button
                   type="button"
-                  onClick={() => handleDelete(inq.id, inq.name)}
-                  className="w-8 h-8 rounded-md flex items-center justify-center text-stone-400 hover:text-rose-700 hover:bg-rose-50 border border-stone-200/60 transition-colors"
-                  title="Delete Submission"
+                  onClick={() => setDeleteTarget({ id: inq.id, name: inq.name })}
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-700 hover:bg-rose-50 border border-slate-200/80 transition-colors"
+                  title="Delete Message"
+                  aria-label={`Delete message from ${inq.name}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
+                  <Trash2 className="w-4 h-4 stroke-[1.7]" />
                 </button>
               </div>
             </div>
@@ -489,53 +509,52 @@ export const InquiriesTab: React.FC = () => {
       </div>
 
       {filteredInquiries.length === 0 && (
-        <div className="text-center py-16 border border-dashed border-slate-200 rounded-xl bg-white">
-          <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-slate-700">No submissions found</p>
+        <div className="text-center py-16 border border-dashed border-slate-300 rounded-2xl bg-white p-6">
+          <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+          <p className="text-sm font-semibold text-secondary">No messages found</p>
           <p className="text-xs text-slate-500 mt-1">
             {searchQuery
-              ? "Try clearing your search query or adjusting your filters."
-              : "Incoming contact messages and volunteer applications will be displayed here."}
+              ? "Try clearing the search box or selecting All above."
+              : "Messages and volunteer sign-ups from your website will appear here."}
           </p>
         </div>
       )}
 
-      {/* Detail & Management Dialog */}
+      {/* Detail & Reply Dialog */}
       <Dialog open={!!activeInquiry} onOpenChange={(open) => !open && setActiveInquiry(null)}>
-        <DialogContent className="max-w-2xl bg-white border border-stone-200/80 text-stone-900 rounded-lg shadow-lg p-0 overflow-hidden">
+        <DialogContent className="max-w-2xl bg-white border border-slate-200 text-secondary rounded-2xl shadow-xl p-0 overflow-hidden">
           {activeInquiry && parsedActive && (
             <div>
-              {/* Modal Top Banner */}
-              <div className="p-5 bg-stone-50/70 border-b border-stone-200/80">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-2">
+              <div className="p-6 bg-slate-50/80 border-b border-slate-200/80">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-mono border ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                         parsedActive.isVolunteer
-                          ? "bg-emerald-50 text-emerald-900 border-emerald-200"
-                          : "bg-stone-100 text-stone-800 border-stone-200"
+                          ? "bg-emerald-50 text-primary-dark border-emerald-200"
+                          : "bg-slate-100 text-slate-700 border-slate-200"
                       }`}
                     >
                       {parsedActive.isVolunteer ? (
-                        <HeartHandshake className="w-3.5 h-3.5 text-emerald-700 stroke-[1.6]" />
+                        <HeartHandshake className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
                       ) : (
-                        <Mail className="w-3.5 h-3.5 text-stone-600 stroke-[1.6]" />
+                        <Mail className="w-3.5 h-3.5 text-slate-600 stroke-[1.7]" />
                       )}
                       {parsedActive.displayType}
                     </span>
 
-                    <span className="text-xs text-stone-400 font-mono tabular-nums flex items-center gap-1">
-                      <Clock className="w-3 h-3 stroke-[1.6]" />
-                      Received {new Date(activeInquiry.createdAt).toLocaleString(undefined, {
+                    <span className="text-xs text-slate-500 tabular-nums flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 stroke-[1.6]" />
+                      Sent{" "}
+                      {new Date(activeInquiry.createdAt).toLocaleString(undefined, {
                         dateStyle: "medium",
                         timeStyle: "short",
                       })}
                     </span>
                   </div>
 
-                  {/* Status Dropdown */}
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-stone-500">Status:</span>
+                    <span className="text-xs font-medium text-slate-500">Status:</span>
                     <select
                       value={activeInquiry.status}
                       onChange={(e) => {
@@ -543,95 +562,107 @@ export const InquiriesTab: React.FC = () => {
                         updateInquiryStatus(activeInquiry.id, newStatus);
                         setActiveInquiry({ ...activeInquiry, status: newStatus });
                       }}
-                      className={`text-xs font-mono px-2.5 py-1 rounded-md border cursor-pointer focus:outline-none transition-colors ${
+                      className={`text-xs font-medium px-3 py-1 rounded-full border cursor-pointer focus:outline-none ${
                         activeInquiry.status === "new"
-                          ? "bg-amber-50 text-amber-900 border-amber-200"
+                          ? "bg-amber-50 text-amber-800 border-amber-200"
                           : activeInquiry.status === "in_progress"
-                          ? "bg-stone-100 text-stone-800 border-stone-200"
-                          : "bg-emerald-50 text-emerald-900 border-emerald-200"
+                          ? "bg-slate-100 text-slate-800 border-slate-200"
+                          : "bg-emerald-50 text-primary-dark border-emerald-200"
                       }`}
                     >
-                      <option value="new">New</option>
+                      <option value="new">Needs Reply</option>
                       <option value="in_progress">In Progress</option>
-                      <option value="resolved">Resolved</option>
+                      <option value="resolved">Replied</option>
                     </select>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 mt-2">
-                  <DialogTitle className="text-lg font-semibold tracking-tight text-stone-900">
+                <div className="flex items-center justify-between gap-4">
+                  <DialogTitle className="text-xl font-poppins font-semibold tracking-tight text-secondary">
                     {activeInquiry.name}
                   </DialogTitle>
 
                   <Button
+                    type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => setIsEditing(!isEditing)}
-                    className="h-7 px-2.5 rounded-md border-stone-200 text-xs font-medium gap-1.5 hover:bg-stone-50 text-stone-700 shadow-none"
+                    className={ADMIN_BTN_SECONDARY}
                   >
-                    <Edit3 className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
-                    {isEditing ? "Cancel Edit" : "Edit Details"}
+                    <Edit3 className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
+                    <span>{isEditing ? "Cancel Edit" : "Edit Details"}</span>
                   </Button>
                 </div>
               </div>
 
-              {/* Modal Body */}
-              <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+              <div className="p-6 space-y-5 max-h-[65vh] overflow-y-auto">
                 {isEditing ? (
-                  /* ============= EDIT MODE ============= */
                   <div className="space-y-4">
-                    <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+                    <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>You can correct applicant details, city, role interest, notes, or status below.</span>
+                      <span>Update any contact details or notes below and click Save.</span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-slate-700">Full Name</Label>
+                        <Label className="text-xs font-medium text-secondary">Full Name</Label>
                         <Input
                           value={editFormData.name}
-                          onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                          className="h-9 text-xs"
+                          onChange={(e) =>
+                            setEditFormData({ ...editFormData, name: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLS}
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-slate-700">Email Address</Label>
+                        <Label className="text-xs font-medium text-secondary">Email</Label>
                         <Input
                           type="email"
                           value={editFormData.email}
-                          onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                          className="h-9 text-xs"
+                          onChange={(e) =>
+                            setEditFormData({ ...editFormData, email: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLS}
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-slate-700">Phone Number</Label>
+                        <Label className="text-xs font-medium text-secondary">Phone Number</Label>
                         <Input
                           value={editFormData.phone}
-                          onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
-                          className="h-9 text-xs"
+                          onChange={(e) =>
+                            setEditFormData({ ...editFormData, phone: e.target.value })
+                          }
+                          className={ADMIN_INPUT_CLS}
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-bold text-slate-700">Current City / Location</Label>
+                        <Label className="text-xs font-medium text-secondary">
+                          City / Town
+                        </Label>
                         <Input
                           value={editFormData.city}
-                          onChange={(e) => setEditFormData({ ...editFormData, city: e.target.value })}
+                          onChange={(e) =>
+                            setEditFormData({ ...editFormData, city: e.target.value })
+                          }
                           placeholder="e.g. Kolkata, Midnapore"
-                          className="h-9 text-xs"
+                          className={ADMIN_INPUT_CLS}
                         />
                       </div>
 
                       {parsedActive.isVolunteer && (
                         <>
                           <div className="space-y-1.5">
-                            <Label className="text-xs font-bold text-slate-700">Role Interest</Label>
+                            <Label className="text-xs font-medium text-secondary">
+                              Area of Interest
+                            </Label>
                             <select
                               value={editFormData.interest}
-                              onChange={(e) => setEditFormData({ ...editFormData, interest: e.target.value })}
-                              className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs"
+                              onChange={(e) =>
+                                setEditFormData({ ...editFormData, interest: e.target.value })
+                              }
+                              className={ADMIN_SELECT_CLS}
                             >
                               <option value="education">Education Support</option>
                               <option value="health">Health Camps</option>
@@ -641,11 +672,18 @@ export const InquiriesTab: React.FC = () => {
                           </div>
 
                           <div className="space-y-1.5">
-                            <Label className="text-xs font-bold text-slate-700">Time Commitment</Label>
+                            <Label className="text-xs font-medium text-secondary">
+                              Availability
+                            </Label>
                             <select
                               value={editFormData.availability}
-                              onChange={(e) => setEditFormData({ ...editFormData, availability: e.target.value })}
-                              className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs"
+                              onChange={(e) =>
+                                setEditFormData({
+                                  ...editFormData,
+                                  availability: e.target.value,
+                                })
+                              }
+                              className={ADMIN_SELECT_CLS}
                             >
                               <option value="weekends">Weekends only</option>
                               <option value="flexible">Flexible hours</option>
@@ -657,143 +695,139 @@ export const InquiriesTab: React.FC = () => {
 
                       {parsedActive.isContact && (
                         <div className="space-y-1.5 md:col-span-2">
-                          <Label className="text-xs font-bold text-slate-700">Subject</Label>
+                          <Label className="text-xs font-medium text-secondary">Topic</Label>
                           <Input
                             value={editFormData.subject}
-                            onChange={(e) => setEditFormData({ ...editFormData, subject: e.target.value })}
-                            className="h-9 text-xs"
+                            onChange={(e) =>
+                              setEditFormData({ ...editFormData, subject: e.target.value })
+                            }
+                            className={ADMIN_INPUT_CLS}
                           />
                         </div>
                       )}
 
                       <div className="space-y-1.5 md:col-span-2">
-                        <Label className="text-xs font-bold text-slate-700">
-                          {parsedActive.isVolunteer ? "Applicant Note / Statement" : "Message Body"}
+                        <Label className="text-xs font-medium text-secondary">
+                          {parsedActive.isVolunteer ? "Notes" : "Message"}
                         </Label>
                         <Textarea
                           value={editFormData.note}
-                          onChange={(e) => setEditFormData({ ...editFormData, note: e.target.value })}
+                          onChange={(e) =>
+                            setEditFormData({ ...editFormData, note: e.target.value })
+                          }
                           rows={4}
-                          className="text-xs"
+                          className={ADMIN_TEXTAREA_CLS}
                         />
                       </div>
                     </div>
                   </div>
                 ) : (
-                  /* ============= VIEW MODE ============= */
                   <div className="space-y-5">
-                    {/* Contact Strip */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80 flex items-center justify-between gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="text-[10px] font-mono text-stone-400 block uppercase">Email</span>
-                          <span className="text-xs font-semibold text-stone-900 truncate block font-mono">
-                            {activeInquiry.email || "Not provided"}
+                          <span className="text-xs text-slate-500 block">Email</span>
+                          <span className="text-sm font-medium text-secondary truncate block">
+                            {activeInquiry.email || "Not given"}
                           </span>
                         </div>
                         {activeInquiry.email && (
                           <a
                             href={`mailto:${activeInquiry.email}?subject=${encodeURIComponent(
                               parsedActive.isVolunteer
-                                ? `Regarding your SUHRID Volunteer Application`
-                                : `SUHRID - Following up on your inquiry`
+                                ? "Regarding your SUHRID Volunteer Sign-up"
+                                : "SUHRID - Reply to your message"
                             )}`}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium shrink-0 transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary hover:bg-primary-dark text-white text-xs font-medium shrink-0 transition-colors"
                           >
-                            <Send className="w-3 h-3 stroke-[1.6]" />
-                            Email
+                            <Send className="w-3.5 h-3.5 stroke-[1.7]" />
+                            <span>Reply</span>
                           </a>
                         )}
                       </div>
 
-                      <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80 flex items-center justify-between gap-3">
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="text-[10px] font-mono text-stone-400 block uppercase">Phone</span>
-                          <span className="text-xs font-semibold text-stone-900 truncate block font-mono">
-                            {activeInquiry.phone || "Not provided"}
+                          <span className="text-xs text-slate-500 block">Phone</span>
+                          <span className="text-sm font-medium text-secondary truncate block">
+                            {activeInquiry.phone || "Not given"}
                           </span>
                         </div>
                         {activeInquiry.phone && (
                           <a
                             href={`tel:${activeInquiry.phone}`}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium shrink-0 transition-colors shadow-none"
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white hover:border-primary/40 hover:bg-emerald-50/40 text-secondary text-xs font-medium shrink-0 transition-colors"
                           >
-                            <Phone className="w-3 h-3 stroke-[1.6]" />
-                            Call
+                            <Phone className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
+                            <span>Call</span>
                           </a>
                         )}
                       </div>
                     </div>
 
-                    {/* Volunteer Structured Card */}
                     {parsedActive.isVolunteer && (
                       <div className="space-y-3">
-                        <h3 className="text-[11px] font-mono uppercase tracking-wider text-stone-500">
-                          Application Specifics
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80">
-                            <div className="flex items-center gap-1.5 text-stone-500 mb-1">
-                              <GraduationCap className="w-3.5 h-3.5 stroke-[1.6] text-emerald-800" />
-                              <span className="text-[10px] font-mono uppercase">Role Interest</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div className="flex items-center gap-1.5 text-slate-500 mb-1">
+                              <GraduationCap className="w-3.5 h-3.5 stroke-[1.7] text-primary" />
+                              <span className="text-xs">Interest</span>
                             </div>
-                            <div className="text-xs font-semibold text-stone-900">
+                            <div className="text-sm font-semibold text-secondary">
                               {parsedActive.roleLabel}
                             </div>
                           </div>
 
-                          <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80">
-                            <div className="flex items-center gap-1.5 text-stone-500 mb-1">
-                              <Clock className="w-3.5 h-3.5 stroke-[1.6] text-stone-600" />
-                              <span className="text-[10px] font-mono uppercase">Commitment</span>
+                          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div className="flex items-center gap-1.5 text-slate-500 mb-1">
+                              <Clock className="w-3.5 h-3.5 stroke-[1.7] text-slate-500" />
+                              <span className="text-xs">Availability</span>
                             </div>
-                            <div className="text-xs font-semibold text-stone-900">
+                            <div className="text-sm font-semibold text-secondary">
                               {parsedActive.availabilityLabel}
                             </div>
                           </div>
 
-                          <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80">
-                            <div className="flex items-center gap-1.5 text-stone-500 mb-1">
-                              <MapPin className="w-3.5 h-3.5 stroke-[1.6] text-amber-800" />
-                              <span className="text-[10px] font-mono uppercase">Location</span>
+                          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div className="flex items-center gap-1.5 text-slate-500 mb-1">
+                              <MapPin className="w-3.5 h-3.5 stroke-[1.7] text-amber-700" />
+                              <span className="text-xs">Location</span>
                             </div>
-                            <div className="text-xs font-semibold text-stone-900 truncate">
-                              {parsedActive.city || "Not specified"}
+                            <div className="text-sm font-semibold text-secondary truncate">
+                              {parsedActive.city || "Not given"}
                             </div>
                           </div>
                         </div>
 
-                        {/* Note */}
                         <div>
-                          <Label className="text-xs font-medium text-stone-700 block mb-1">
-                            Applicant Statement / Note
+                          <Label className="text-xs font-medium text-slate-600 block mb-1.5">
+                            Note from Applicant
                           </Label>
-                          <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80 text-xs text-stone-800 leading-relaxed">
+                          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-secondary leading-relaxed">
                             "{parsedActive.cleanMessage}"
                           </div>
                         </div>
                       </div>
                     )}
 
-                    {/* Contact Message */}
                     {parsedActive.isContact && (
                       <div className="space-y-3">
                         {parsedActive.subject && (
                           <div>
-                            <Label className="text-[10px] font-mono uppercase text-stone-400 block mb-1">
-                              Subject
+                            <Label className="text-xs font-medium text-slate-500 block mb-1">
+                              Topic
                             </Label>
-                            <div className="p-2.5 rounded-md bg-stone-100 border border-stone-200/80 text-xs font-semibold text-stone-900">
+                            <div className="p-3 rounded-xl bg-slate-100/80 border border-slate-200 text-sm font-semibold text-secondary">
                               {parsedActive.subject}
                             </div>
                           </div>
                         )}
 
                         <div>
-                          <Label className="text-[10px] font-mono uppercase text-stone-400 block mb-1">
-                            Message Content
+                          <Label className="text-xs font-medium text-slate-500 block mb-1">
+                            Message
                           </Label>
-                          <div className="p-3 rounded-md bg-stone-50 border border-stone-200/80 text-xs text-stone-800 leading-relaxed whitespace-pre-wrap">
+                          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-secondary leading-relaxed whitespace-pre-wrap">
                             {parsedActive.cleanMessage}
                           </div>
                         </div>
@@ -803,36 +837,33 @@ export const InquiriesTab: React.FC = () => {
                 )}
               </div>
 
-              {/* Modal Footer */}
-              <DialogFooter className="p-3.5 bg-stone-50/70 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+              <DialogFooter className="p-4 px-6 bg-slate-50/80 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => handleDelete(activeInquiry.id, activeInquiry.name)}
-                  className="h-8 px-2.5 rounded-md text-xs font-medium text-stone-500 hover:text-rose-700 hover:bg-rose-50 gap-1.5"
+                  onClick={() =>
+                    setDeleteTarget({ id: activeInquiry.id, name: activeInquiry.name })
+                  }
+                  className="h-9 px-3 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-700 hover:bg-rose-50 normal-case tracking-normal gap-1.5"
                 >
-                  <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
-                  Delete Submission
+                  <Trash2 className="w-4 h-4 stroke-[1.7]" />
+                  <span>Delete</span>
                 </Button>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {isEditing ? (
                     <>
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => setIsEditing(false)}
-                        className="h-8 px-3 rounded-md border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 shadow-none"
+                        className={ADMIN_BTN_SECONDARY}
                       >
                         Cancel
                       </Button>
-                      <Button
-                        type="button"
-                        onClick={handleSaveEdit}
-                        className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium gap-1.5 shadow-2xs"
-                      >
-                        <Save className="w-3.5 h-3.5 stroke-[1.8]" />
-                        Save Changes
+                      <Button type="button" onClick={handleSaveEdit} className={ADMIN_BTN_PRIMARY}>
+                        <Save className="w-4 h-4 stroke-[1.8]" />
+                        <span>Save Changes</span>
                       </Button>
                     </>
                   ) : (
@@ -844,10 +875,10 @@ export const InquiriesTab: React.FC = () => {
                             updateInquiryStatus(activeInquiry.id, "resolved");
                             setActiveInquiry({ ...activeInquiry, status: "resolved" });
                           }}
-                          className="h-8 px-3.5 rounded-md bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-medium gap-1.5 shadow-2xs"
+                          className={ADMIN_BTN_PRIMARY}
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 stroke-[1.8]" />
-                          Mark as Resolved
+                          <CheckCircle2 className="w-4 h-4 stroke-[1.8]" />
+                          <span>Mark as Replied</span>
                         </Button>
                       ) : (
                         <Button
@@ -857,10 +888,10 @@ export const InquiriesTab: React.FC = () => {
                             updateInquiryStatus(activeInquiry.id, "new");
                             setActiveInquiry({ ...activeInquiry, status: "new" });
                           }}
-                          className="h-8 px-3 rounded-md border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 text-xs font-medium gap-1.5"
+                          className="h-9 px-3.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-sm font-medium normal-case tracking-normal gap-1.5 shadow-none"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 stroke-[1.6]" />
-                          Reopen as New
+                          <RotateCcw className="w-4 h-4 stroke-[1.7]" />
+                          <span>Mark Needs Reply</span>
                         </Button>
                       )}
 
@@ -868,7 +899,7 @@ export const InquiriesTab: React.FC = () => {
                         type="button"
                         variant="outline"
                         onClick={() => setActiveInquiry(null)}
-                        className="h-8 px-3 rounded-md border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 shadow-none"
+                        className={ADMIN_BTN_SECONDARY}
                       >
                         Close
                       </Button>
@@ -880,6 +911,20 @@ export const InquiriesTab: React.FC = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <AdminConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete This Message?"
+        description={
+          <p>
+            Are you sure you want to permanently remove the message from{" "}
+            <strong>{deleteTarget?.name}</strong>?
+          </p>
+        }
+        confirmLabel="Delete Message"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

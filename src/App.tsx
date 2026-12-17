@@ -9,6 +9,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { CMSProvider } from "@/context/CMSContext";
 import { AdminRoute } from "@/components/admin/AdminRoute";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { Preloader, RouteLoader } from "@/components/Preloader";
 
 const Index = lazy(() => import("./pages/Index"));
 const About = lazy(() => import("./pages/About"));
@@ -34,12 +35,6 @@ const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 
 const queryClient = new QueryClient();
 
-const PageLoader = () => (
-  <div className="min-h-[60vh] flex items-center justify-center bg-white">
-    <div className="w-12 h-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
-  </div>
-);
-
 const rawBase = import.meta.env.BASE_URL;
 const appBasename = rawBase && rawBase !== "/" && rawBase !== "./" ? rawBase : undefined;
 
@@ -48,6 +43,7 @@ const App = () => (
     <TooltipProvider>
       <AuthProvider>
         <CMSProvider>
+          <Preloader />
           <Toaster />
           <Sonner />
           <BrowserRouter
@@ -56,7 +52,7 @@ const App = () => (
           >
             <AnnouncementBanner />
             <ScrollToTop />
-            <Suspense fallback={<PageLoader />}>
+            <Suspense fallback={<RouteLoader />}>
               <Routes>
                 {/* Public Website Routes */}
                 <Route path="/" element={<Index />} />

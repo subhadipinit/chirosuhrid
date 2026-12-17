@@ -23,7 +23,8 @@ import { resolveIcon } from "@/lib/icons";
 import { useCMS } from "@/context/CMSContext";
 
 const Index: React.FC = () => {
-  const { programs, impactStats, stories, homepageHero, events, centers } = useCMS();
+  const { programs, impactStats, stories, homepageHero, events, centers, siteContent } = useCMS();
+  const h = siteContent.home;
 
   // Convert dynamic impact stats to format expected by StatsSection
   const formattedStats = impactStats.map((st) => ({
@@ -70,30 +71,33 @@ const Index: React.FC = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="max-w-4xl mx-auto text-center">
               <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.35em] text-primary-dark mb-4 block">
-                OUR ETHOS & PURPOSE
+                {h.aboutEyebrow}
               </span>
               <h2 className="mb-8 text-5xl md:text-7xl lg:text-8xl font-black tracking-tightest text-secondary uppercase leading-[0.9]">
-                Who We <span className="text-primary-dark">Are.</span>
+                {h.aboutTitle} <span className="text-primary-dark">{h.aboutHighlightWord}</span>
               </h2>
 
               <p className="text-xl md:text-2xl text-secondary font-medium leading-relaxed max-w-3xl mx-auto mb-6">
-                SUHRID is a grassroots collective of youth and mentors who believe in finding happiness by sharing happiness and empowering rural potential.
+                {h.aboutLead}
               </p>
 
               <p className="text-base md:text-lg text-secondary/60 leading-relaxed max-w-2xl mx-auto mb-12">
-                We provide free academic coaching, merit-based scholarships, elder nutrition rations, youth mental wellness mentorship, and sustainable market access for Bengal's rural artisans.
+                {h.aboutDescription}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <span className="px-5 py-2.5 rounded-full bg-secondary/5 text-secondary text-xs font-bold uppercase tracking-wider border border-secondary/5">
-                  100% Volunteer Driven
-                </span>
-                <span className="px-5 py-2.5 rounded-full bg-primary/10 text-primary-dark text-xs font-bold uppercase tracking-wider border border-primary/20">
-                  80G Tax Exempt
-                </span>
-                <span className="px-5 py-2.5 rounded-full bg-secondary/5 text-secondary text-xs font-bold uppercase tracking-wider border border-secondary/5">
-                  Audited Transparency
-                </span>
+                {h.aboutBadges.map((badge, idx) => (
+                  <span
+                    key={idx}
+                    className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                      idx === 1
+                        ? "bg-primary/10 text-primary-dark border-primary/20"
+                        : "bg-secondary/5 text-secondary border-secondary/5"
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
@@ -101,9 +105,9 @@ const Index: React.FC = () => {
 
         {/* 3. Core Programs Grid / Carousel */}
         <ProgramGrid
-          eyebrow="CORE SUSTAINABLE ECOSYSTEMS"
-          title={<>Our Flagship <span className="text-primary-dark">Programs.</span></>}
-          subtitle="Focused interventions creating generational self-reliance across education, health, and livelihoods."
+          eyebrow={h.programsEyebrow}
+          title={<>{h.programsTitle} <span className="text-primary-dark">{h.programsHighlightWord}</span></>}
+          subtitle={h.programsSubtitle}
           programs={programs}
           asCarousel={true}
           className="bg-[#F9FAFB] border-y border-secondary/5 pb-24 md:pb-36"
@@ -111,9 +115,9 @@ const Index: React.FC = () => {
 
         {/* 4. Verified Impact Metrics */}
         <StatsSection
-          eyebrow="MEASURABLE TRANSFORMATION"
-          title={<>Our Verified <span className="text-primary-dark">Impact.</span></>}
-          subtitle="Transparent, verified metric counts from our classrooms, mobile health camps, and artisan clusters."
+          eyebrow={h.impactEyebrow}
+          title={<>{h.impactTitle} <span className="text-primary-dark">{h.impactHighlightWord}</span></>}
+          subtitle={h.impactSubtitle}
           stats={formattedStats}
           className="pb-16 md:pb-24 lg:pb-32"
         />
@@ -125,13 +129,13 @@ const Index: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
                 <div>
                   <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.35em] text-primary-dark mb-4 block">
-                    GRASSROOTS SANCTUARIES
+                    {h.centersEyebrow}
                   </span>
                   <h2 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.9]">
-                    Learning <span className="text-primary-dark">Centers.</span>
+                    {h.centersTitle} <span className="text-primary-dark">{h.centersHighlightWord}</span>
                   </h2>
                   <p className="text-sm md:text-base text-secondary/60 font-medium mt-3 max-w-xl">
-                    Dedicated community spaces providing free daily tutoring, library access, and youth counseling.
+                    {h.centersSubtitle}
                   </p>
                 </div>
                 <Button
@@ -139,7 +143,7 @@ const Index: React.FC = () => {
                   className="rounded-full px-8 py-6 text-xs uppercase tracking-widest font-black border-2 border-secondary/20 hover:bg-secondary hover:text-white transition-all self-start md:self-auto shrink-0"
                   asChild
                 >
-                  <Link to="/centers">Explore All Centers &rarr;</Link>
+                  <Link to="/centers">{h.centersButtonText} &rarr;</Link>
                 </Button>
               </div>
 
@@ -217,13 +221,13 @@ const Index: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
               <div>
                 <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.35em] text-primary-dark mb-4 block">
-                  LIVED EXPERIENCES
+                  {h.storiesEyebrow}
                 </span>
                 <h2 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.9]">
-                  Stories of <span className="text-primary-dark">Hope.</span>
+                  {h.storiesTitle} <span className="text-primary-dark">{h.storiesHighlightWord}</span>
                 </h2>
                 <p className="text-sm md:text-base text-secondary/60 font-medium mt-3 max-w-xl">
-                  Authentic beneficiary journeys of students breaking cycles and rural families finding dignified livelihoods.
+                  {h.storiesSubtitle}
                 </p>
               </div>
 
@@ -232,7 +236,7 @@ const Index: React.FC = () => {
                 className="rounded-full px-8 py-6 text-xs uppercase tracking-widest font-black border-2 border-secondary/20 hover:bg-secondary hover:text-white transition-all self-start md:self-auto shrink-0"
                 asChild
               >
-                <Link to="/stories">View All Stories &rarr;</Link>
+                <Link to="/stories">{h.storiesButtonText} &rarr;</Link>
               </Button>
             </div>
 
@@ -310,13 +314,13 @@ const Index: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
                 <div>
                   <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.35em] text-primary-dark mb-4 block">
-                    ON-GROUND MOBILIZATION
+                    {h.eventsEyebrow}
                   </span>
                   <h2 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tightest text-secondary uppercase leading-[0.9]">
-                    Camps & <span className="text-primary-dark">Events.</span>
+                    {h.eventsTitle} <span className="text-primary-dark">{h.eventsHighlightWord}</span>
                   </h2>
                   <p className="text-sm md:text-base text-secondary/60 font-medium mt-3 max-w-xl">
-                    Free general health clinics, eye exams, winter relief distribution, and youth leadership drives.
+                    {h.eventsSubtitle}
                   </p>
                 </div>
                 <Button
@@ -324,7 +328,7 @@ const Index: React.FC = () => {
                   className="rounded-full px-8 py-6 text-xs uppercase tracking-widest font-black border-2 border-secondary/20 hover:bg-secondary hover:text-white transition-all self-start md:self-auto shrink-0"
                   asChild
                 >
-                  <Link to="/events">View All Events & Camps &rarr;</Link>
+                  <Link to="/events">{h.eventsButtonText} &rarr;</Link>
                 </Button>
               </div>
 
@@ -415,13 +419,13 @@ const Index: React.FC = () => {
 
           <div className="container mx-auto px-6 md:px-10 text-center relative z-10">
             <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.35em] text-primary-light mb-4 block">
-              PARTNER WITH US
+              {h.ctaEyebrow}
             </span>
             <h2 className="mb-6 text-5xl md:text-7xl lg:text-8xl font-black text-white uppercase tracking-tightest leading-[0.9]">
-              Empower a <span className="text-primary-light">Life Today.</span>
+              {h.ctaTitle} <span className="text-primary-light">{h.ctaHighlightWord}</span>
             </h2>
             <p className="mb-12 text-lg md:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed font-medium">
-              Every contribution directly fuels daily student coaching, essential medical clinics, and self-reliant livelihood training for rural Bengal families.
+              {h.ctaDescription}
             </p>
             <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
               <Button
@@ -429,7 +433,7 @@ const Index: React.FC = () => {
                 className="px-10 py-7 bg-primary hover:bg-primary-dark text-white rounded-full font-black uppercase tracking-widest text-[12px] shadow-xl shadow-primary/20 transition-all hover:scale-105"
                 asChild
               >
-                <Link to="/donate">Donate Directly &rarr;</Link>
+                <Link to={h.ctaPrimaryHref || "/donate"}>{h.ctaPrimaryText} &rarr;</Link>
               </Button>
               <Button
                 variant="outline"
@@ -437,7 +441,7 @@ const Index: React.FC = () => {
                 className="px-10 py-7 border-2 border-white/20 text-white hover:bg-white/10 rounded-full font-black uppercase tracking-widest text-[12px] transition-all"
                 asChild
               >
-                <Link to="/volunteer">Become a Volunteer</Link>
+                <Link to={h.ctaSecondaryHref || "/volunteer"}>{h.ctaSecondaryText}</Link>
               </Button>
             </div>
           </div>

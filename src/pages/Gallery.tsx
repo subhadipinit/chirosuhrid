@@ -7,15 +7,24 @@ import { useCMS } from "@/context/CMSContext";
 import { GalleryImage } from "@/data/gallery";
 import { Badge } from "@/components/ui/badge";
 import { Maximize2, X } from "lucide-react";
-import impactHero from "@/assets/impact-hero.jpg";
 
 const Gallery = () => {
-  const { gallery } = useCMS();
+  const { gallery, siteContent } = useCMS();
+  const gp = siteContent.galleryPage;
   const [selectedImage, setSelectedImage] = useState<GalleryImage | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
 
-  // Dynamically derive categories from current gallery data
-  const dynamicCategories = ["All", ...Array.from(new Set(gallery.map((g) => g.category).filter(Boolean)))];
+  // Dynamically derive categories from current gallery data (deduped case-insensitively)
+  const dynamicCategories = (() => {
+    const seen = new Map<string, string>();
+    gallery.forEach((g) => {
+      const cleaned = (g.category || "").trim();
+      if (!cleaned) return;
+      const key = cleaned.toLowerCase();
+      if (key !== "all" && !seen.has(key)) seen.set(key, cleaned);
+    });
+    return ["All", ...Array.from(seen.values())];
+  })();
 
   const filteredImages =
     selectedCategory === "All"
@@ -29,9 +38,9 @@ const Gallery = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <HeroSection
-          title={<>Our <span className="text-primary-dark">Gallery</span></>}
-          description="Moments that matter, lives we've touched, and the journey of transformation in our communities."
-          image={impactHero}
+          title={<>{gp.hero.title} <span className="text-primary-dark">{gp.hero.highlightWord}</span></>}
+          description={gp.hero.description}
+          image={gp.hero.image}
           alt="Our Gallery"
           className="from-primary/90 via-primary/80 to-primary-light/70"
         />
@@ -118,7 +127,7 @@ const Gallery = () => {
                       {selectedImage.title}
                     </DialogTitle>
                     <DialogDescription className="text-white/60 text-sm mt-1">
-                      Chirosuhrid Community Impact Archives
+                      {gp.lightboxSubtitle}
                     </DialogDescription>
                   </div>
                 </div>

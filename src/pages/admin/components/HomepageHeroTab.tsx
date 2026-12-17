@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useCMS, defaultHomepageHero, HomepageHero } from "@/context/CMSContext";
-import { uploadMediaToSupabase } from "@/lib/supabase";
 import {
   Save,
-  UploadCloud,
   Check,
   RotateCcw,
   Eye,
   Image as ImageIcon,
   Type,
-  Link2,
+  MousePointerClick,
   ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +16,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLS,
+  ADMIN_INPUT_CLS,
+  ADMIN_TEXTAREA_CLS,
+} from "./adminStyles";
+import {
+  AdminConfirmDialog,
+  AdminImageUploadField,
+  AdminPageHeader,
+  AdminPageLinkSelect,
+} from "./AdminUI";
 
 const PRESET_PHOTOS = [
   {
@@ -29,7 +40,7 @@ const PRESET_PHOTOS = [
     url: "https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=2070&auto=format&fit=crop",
   },
   {
-    name: "Healthcare Camp",
+    name: "Health Camp",
     url: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?q=80&w=2070&auto=format&fit=crop",
   },
   {
@@ -41,10 +52,9 @@ const PRESET_PHOTOS = [
 export const HomepageHeroTab: React.FC = () => {
   const { homepageHero, updateHomepageHero } = useCMS();
 
-  // Local form state
   const [formData, setFormData] = useState<HomepageHero>({ ...homepageHero });
-  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
 
   useEffect(() => {
     setFormData({ ...homepageHero });
@@ -54,37 +64,14 @@ export const HomepageHeroTab: React.FC = () => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    const uploadedUrl = await uploadMediaToSupabase(file);
-    setIsUploading(false);
-
-    if (uploadedUrl) {
-      handleChange("image", uploadedUrl);
-      toast.success("Image uploaded to Supabase storage!");
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          handleChange("image", reader.result);
-          toast.success("Image loaded locally");
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.image.trim()) {
-      toast.error("Please provide a photo URL or upload an image");
+      toast.error("Please upload or choose a cover photo");
       return;
     }
     if (!formData.title.trim()) {
-      toast.error("Please enter a headline title");
+      toast.error("Please enter a main headline");
       return;
     }
 
@@ -93,296 +80,271 @@ export const HomepageHeroTab: React.FC = () => {
     setIsSaving(false);
   };
 
-  const handleResetToDefault = async () => {
-    if (window.confirm("Reset homepage hero back to default?")) {
-      setFormData({ ...defaultHomepageHero });
-      await updateHomepageHero(defaultHomepageHero);
-    }
+  const handleConfirmReset = async () => {
+    setFormData({ ...defaultHomepageHero });
+    await updateHomepageHero(defaultHomepageHero);
+    setShowResetModal(false);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
-        <div>
-          <h2 className="text-xl font-semibold text-stone-900 tracking-tight">Homepage Cover & Banner</h2>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Configure the primary photography, display title, and call-to-action routing
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Home Banner"
+        description="Update the main photo, headline, and buttons shown at the top of your website"
+        actions={
+          <>
+            <Link to="/" target="_blank" rel="noopener noreferrer" className={ADMIN_BTN_SECONDARY}>
+              <Eye className="w-4 h-4 text-primary stroke-[1.7]" />
+              <span>Preview Live Site</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 stroke-[1.7]" />
+            </Link>
+            <Button onClick={handleSave} disabled={isSaving} className={ADMIN_BTN_PRIMARY}>
+              <Save className="w-4 h-4 stroke-[1.8]" />
+              <span>{isSaving ? "Saving..." : "Save Changes"}</span>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-stone-950 bg-white border border-stone-200 px-3 py-1.5 rounded-md transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
-            <span>View Live</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
-          </Link>
-
-          <Button
-            onClick={handleSave}
-            disabled={isSaving}
-            className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs gap-1.5 shadow-2xs"
-          >
-            {isSaving ? (
-              <span>Saving...</span>
-            ) : (
-              <>
-                <Save className="w-3.5 h-3.5 stroke-[1.6]" />
-                <span>Save Changes</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Grid: Form Editor & Preview */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Editor Form (7 columns) */}
-        <form onSubmit={handleSave} className="xl:col-span-7 space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Editor Form */}
+        <form onSubmit={handleSave} className="xl:col-span-7 space-y-5">
           {/* 1. Photo Selection */}
-          <div className="bg-white rounded-lg border border-stone-200/80 p-5 shadow-2xs space-y-3.5">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-stone-100">
-              <ImageIcon className="w-4 h-4 text-stone-400 stroke-[1.6]" />
+          <div className={`${ADMIN_CARD_CLS} p-5 sm:p-6 space-y-4`}>
+            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-primary-dark flex items-center justify-center">
+                <ImageIcon className="w-4 h-4 stroke-[1.8]" />
+              </div>
               <div>
-                <h3 className="text-xs font-semibold text-stone-900">Cover Photograph</h3>
-                <p className="text-[11px] text-stone-500">The high-resolution visual shown on the hero banner</p>
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Main Cover Photo
+                </h3>
+                <p className="text-xs text-slate-500">
+                  The large welcoming photo visitors see first on the home page
+                </p>
               </div>
             </div>
 
-            <div className="space-y-3">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <Label className="text-xs font-medium text-stone-700">Image URL or File Upload *</Label>
-                  <label className="text-xs font-medium text-stone-700 hover:text-stone-950 cursor-pointer flex items-center gap-1">
-                    <UploadCloud className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
-                    <span>{isUploading ? "Uploading..." : "Upload from device"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      disabled={isUploading}
-                    />
-                  </label>
-                </div>
-                <Input
-                  required
-                  value={formData.image}
-                  onChange={(e) => handleChange("image", e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="h-8.5 text-xs font-mono rounded-md border-stone-200"
-                />
-              </div>
+            <AdminImageUploadField
+              label="Cover Photo"
+              value={formData.image}
+              onChange={(val) => handleChange("image", val)}
+              required
+            />
 
-              {/* Presets */}
-              <div>
-                <span className="text-[11px] font-medium text-stone-500 block mb-1.5">Preset Curations:</span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {PRESET_PHOTOS.map((preset) => (
+            <div>
+              <span className="text-xs font-medium text-slate-600 block mb-2">
+                Or choose from ready-to-use sample photos:
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {PRESET_PHOTOS.map((preset) => {
+                  const isSelected = formData.image === preset.url;
+                  return (
                     <button
                       key={preset.name}
                       type="button"
                       onClick={() => handleChange("image", preset.url)}
-                      className={`p-1.5 rounded-md border text-left transition-colors ${
-                        formData.image === preset.url
-                          ? "border-stone-900 bg-stone-100 ring-1 ring-stone-900"
-                          : "border-stone-200 hover:border-stone-300 bg-stone-50"
+                      className={`p-2 rounded-xl border text-left transition-colors ${
+                        isSelected
+                          ? "border-primary bg-emerald-50/60 ring-1 ring-primary"
+                          : "border-slate-200 hover:border-primary/40 bg-slate-50/70"
                       }`}
                     >
-                      <div className="h-12 rounded overflow-hidden mb-1 bg-stone-200">
-                        <img src={preset.url} alt={preset.name} className="w-full h-full object-cover" />
+                      <div className="h-14 rounded-lg overflow-hidden mb-1.5 bg-slate-200">
+                        <img
+                          src={preset.url}
+                          alt={preset.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <span className="text-[11px] font-medium text-stone-800 block truncate">
+                      <span className="text-xs font-medium text-secondary block truncate">
                         {preset.name}
                       </span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* 2. Headline & Narrative */}
-          <div className="bg-white rounded-lg border border-stone-200/80 p-5 shadow-2xs space-y-3.5">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-stone-100">
-              <Type className="w-4 h-4 text-stone-400 stroke-[1.6]" />
+          {/* 2. Headline & Intro */}
+          <div className={`${ADMIN_CARD_CLS} p-5 sm:p-6 space-y-4`}>
+            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-primary-dark flex items-center justify-center">
+                <Type className="w-4 h-4 stroke-[1.8]" />
+              </div>
               <div>
-                <h3 className="text-xs font-semibold text-stone-900">Headline & Description</h3>
-                <p className="text-[11px] text-stone-500">The primary display title and opening summary</p>
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Headline & Short Message
+                </h3>
+                <p className="text-xs text-slate-500">
+                  The big greeting title and short introduction next to your cover photo
+                </p>
               </div>
             </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <Label className="text-xs font-medium text-stone-700 mb-1 block">
-                    Accent Word
-                  </Label>
-                  <Input
-                    value={formData.highlightWord}
-                    onChange={(e) => handleChange("highlightWord", e.target.value)}
-                    placeholder="e.g. Intentional"
-                    className="h-8.5 text-xs font-medium rounded-md border-stone-200 bg-stone-50 text-stone-900"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <Label className="text-xs font-medium text-stone-700 mb-1 block">
-                    Headline Title *
-                  </Label>
-                  <Input
-                    required
-                    value={formData.title}
-                    onChange={(e) => handleChange("title", e.target.value)}
-                    placeholder="e.g. Living. or Transformation."
-                    className="h-8.5 text-xs font-medium rounded-md border-stone-200"
-                  />
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <Label className="text-sm font-medium text-secondary mb-1.5 block">
+                  Green Accent Word
+                </Label>
+                <Input
+                  value={formData.highlightWord}
+                  onChange={(e) => handleChange("highlightWord", e.target.value)}
+                  placeholder="e.g. Intentional"
+                  className={`${ADMIN_INPUT_CLS} text-primary-dark font-medium`}
+                />
               </div>
 
-              <div>
-                <Label className="text-xs font-medium text-stone-700 mb-1 block">
-                  Mission Statement Description *
+              <div className="sm:col-span-2">
+                <Label className="text-sm font-medium text-secondary mb-1.5 block">
+                  Main Headline <span className="text-rose-600">*</span>
                 </Label>
-                <Textarea
+                <Input
                   required
-                  rows={3}
-                  value={formData.description}
-                  onChange={(e) => handleChange("description", e.target.value)}
-                  placeholder="Describe your organization's mission and philosophy..."
-                  className="p-2.5 rounded-md border-stone-200 text-xs resize-none"
+                  value={formData.title}
+                  onChange={(e) => handleChange("title", e.target.value)}
+                  placeholder="e.g. Living."
+                  className={ADMIN_INPUT_CLS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium text-secondary mb-1.5 block">
+                Short Introduction <span className="text-rose-600">*</span>
+              </Label>
+              <Textarea
+                required
+                rows={3}
+                value={formData.description}
+                onChange={(e) => handleChange("description", e.target.value)}
+                placeholder="Write a warm sentence describing your mission..."
+                className={ADMIN_TEXTAREA_CLS}
+              />
+            </div>
+          </div>
+
+          {/* 3. Action Buttons */}
+          <div className={`${ADMIN_CARD_CLS} p-5 sm:p-6 space-y-4`}>
+            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-primary-dark flex items-center justify-center">
+                <MousePointerClick className="w-4 h-4 stroke-[1.8]" />
+              </div>
+              <div>
+                <h3 className="text-base font-poppins font-semibold text-secondary">
+                  Homepage Buttons
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Choose the wording and which page opens when visitors click these buttons
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+                <span className="text-sm font-semibold text-secondary block">
+                  Main Green Button
+                </span>
+                <div>
+                  <Label className="text-xs font-medium text-slate-600 mb-1.5 block">
+                    Button Text
+                  </Label>
+                  <Input
+                    value={formData.primaryActionText}
+                    onChange={(e) => handleChange("primaryActionText", e.target.value)}
+                    placeholder="Join the Movement"
+                    className={ADMIN_INPUT_CLS}
+                  />
+                </div>
+                <AdminPageLinkSelect
+                  label="Where This Button Goes"
+                  value={formData.primaryActionHref}
+                  onChange={(val) => handleChange("primaryActionHref", val)}
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+                <span className="text-sm font-semibold text-secondary block">
+                  Second Button
+                </span>
+                <div>
+                  <Label className="text-xs font-medium text-slate-600 mb-1.5 block">
+                    Button Text
+                  </Label>
+                  <Input
+                    value={formData.secondaryActionText}
+                    onChange={(e) => handleChange("secondaryActionText", e.target.value)}
+                    placeholder="Learn Our Story"
+                    className={ADMIN_INPUT_CLS}
+                  />
+                </div>
+                <AdminPageLinkSelect
+                  label="Where This Button Goes"
+                  value={formData.secondaryActionHref}
+                  onChange={(val) => handleChange("secondaryActionHref", val)}
                 />
               </div>
             </div>
           </div>
 
-          {/* 3. Call-to-Action Buttons */}
-          <div className="bg-white rounded-lg border border-stone-200/80 p-5 shadow-2xs space-y-3.5">
-            <div className="flex items-center gap-2 pb-2.5 border-b border-stone-100">
-              <Link2 className="w-4 h-4 text-stone-400 stroke-[1.6]" />
-              <div>
-                <h3 className="text-xs font-semibold text-stone-900">Action Routing</h3>
-                <p className="text-[11px] text-stone-500">Button labels and destinations on the cover</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Primary */}
-              <div className="p-3 rounded-md bg-stone-50/70 border border-stone-200/80 space-y-2">
-                <span className="text-xs font-medium text-stone-800 block">Primary Action (Solid)</span>
-                <div>
-                  <Label className="text-[11px] text-stone-500 mb-1 block">Label</Label>
-                  <Input
-                    value={formData.primaryActionText}
-                    onChange={(e) => handleChange("primaryActionText", e.target.value)}
-                    placeholder="Join the Movement"
-                    className="h-8 text-xs rounded-md border-stone-200 bg-white"
-                  />
-                </div>
-                <div>
-                  <Label className="text-[11px] text-stone-500 mb-1 block">Destination Path</Label>
-                  <Input
-                    value={formData.primaryActionHref}
-                    onChange={(e) => handleChange("primaryActionHref", e.target.value)}
-                    placeholder="/volunteer"
-                    className="h-8 text-xs font-mono rounded-md border-stone-200 bg-white"
-                  />
-                </div>
-              </div>
-
-              {/* Secondary */}
-              <div className="p-3 rounded-md bg-stone-50/70 border border-stone-200/80 space-y-2">
-                <span className="text-xs font-medium text-stone-800 block">Secondary Action (Outline)</span>
-                <div>
-                  <Label className="text-[11px] text-stone-500 mb-1 block">Label</Label>
-                  <Input
-                    value={formData.secondaryActionText}
-                    onChange={(e) => handleChange("secondaryActionText", e.target.value)}
-                    placeholder="Learn Our Story"
-                    className="h-8 text-xs rounded-md border-stone-200 bg-white"
-                  />
-                </div>
-                <div>
-                  <Label className="text-[11px] text-stone-500 mb-1 block">Destination Path</Label>
-                  <Input
-                    value={formData.secondaryActionHref}
-                    onChange={(e) => handleChange("secondaryActionHref", e.target.value)}
-                    placeholder="/about"
-                    className="h-8 text-xs font-mono rounded-md border-stone-200 bg-white"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Form Actions */}
           <div className="flex items-center justify-between pt-1">
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              onClick={handleResetToDefault}
-              className="h-8 rounded-md text-xs text-stone-600 gap-1.5 border-stone-200 shadow-none"
+              onClick={() => setShowResetModal(true)}
+              className={ADMIN_BTN_SECONDARY}
             >
-              <RotateCcw className="w-3.5 h-3.5 stroke-[1.6]" />
-              <span>Reset Defaults</span>
+              <RotateCcw className="w-4 h-4 text-slate-500 stroke-[1.7]" />
+              <span>Restore Original Banner</span>
             </Button>
 
-            <Button
-              type="submit"
-              disabled={isSaving}
-              className="h-8 px-4 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs gap-1.5 shadow-2xs"
-            >
-              <Check className="w-3.5 h-3.5 stroke-[1.6]" />
+            <Button type="submit" disabled={isSaving} className={ADMIN_BTN_PRIMARY}>
+              <Check className="w-4 h-4 stroke-[2]" />
               <span>{isSaving ? "Saving..." : "Save Changes"}</span>
             </Button>
           </div>
         </form>
 
-        {/* Live Preview (5 columns) */}
-        <div className="xl:col-span-5 sticky top-20">
-          <div className="bg-white rounded-lg border border-stone-200/80 p-4 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b border-stone-100">
-              <span className="text-xs font-medium text-stone-900">Live Preview</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-stone-200 text-stone-500 bg-stone-50">
-                Split Layout
+        {/* Live Preview */}
+        <div className="xl:col-span-5 xl:sticky xl:top-24">
+          <div className={`${ADMIN_CARD_CLS} p-5 space-y-4`}>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-sm font-poppins font-semibold text-secondary">
+                Website Preview
+              </span>
+              <span className="text-xs px-2.5 py-0.5 rounded-full border border-emerald-200 text-primary-dark bg-emerald-50 font-medium">
+                Home Page Top
               </span>
             </div>
 
-            <div className="space-y-3">
-              {/* Photo */}
-              <div className="relative aspect-[4/3] rounded-md overflow-hidden bg-stone-100 border border-stone-200">
+            <div className="space-y-4">
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
                 <img
                   src={formData.image || defaultHomepageHero.image}
-                  alt="Hero Preview"
+                  alt="Home banner preview"
                   className="w-full h-full object-cover"
                 />
               </div>
 
-              {/* Text */}
-              <div className="space-y-1.5">
-                <h3 className="text-xl font-semibold text-stone-900 tracking-tight leading-tight">
+              <div className="space-y-2">
+                <h3 className="text-2xl font-poppins font-bold text-secondary tracking-tight leading-tight">
                   {formData.highlightWord && (
-                    <span className="text-emerald-800">{formData.highlightWord} </span>
+                    <span className="text-primary-dark">{formData.highlightWord} </span>
                   )}
                   {formData.title || "Living."}
                 </h3>
 
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  {formData.description || "A group of young people who believe in sharing happiness with others."}
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {formData.description ||
+                    "A group of young people who believe in sharing happiness with others."}
                 </p>
 
-                {/* Buttons */}
-                <div className="pt-2 flex flex-wrap gap-2">
-                  <span className="px-3 py-1.5 rounded-md bg-stone-900 text-white text-xs font-medium">
+                <div className="pt-2 flex flex-wrap gap-2.5">
+                  <span className="px-5 py-2.5 rounded-full bg-primary text-white text-xs font-semibold">
                     {formData.primaryActionText || "Join the Movement"}
                   </span>
-                  <span className="px-3 py-1.5 rounded-md border border-stone-300 text-stone-700 text-xs font-medium">
+                  <span className="px-5 py-2.5 rounded-full border border-slate-300 text-secondary text-xs font-semibold">
                     {formData.secondaryActionText || "Learn Our Story"}
                   </span>
                 </div>
@@ -391,6 +353,16 @@ export const HomepageHeroTab: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <AdminConfirmDialog
+        open={showResetModal}
+        onOpenChange={setShowResetModal}
+        title="Restore Original Home Banner?"
+        description="This will replace your current home banner photo and headline with the original default banner."
+        confirmLabel="Restore Original"
+        tone="warning"
+        onConfirm={handleConfirmReset}
+      />
     </div>
   );
 };

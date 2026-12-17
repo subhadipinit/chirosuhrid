@@ -5,10 +5,10 @@ import { ArrowRight, Quote, Heart } from "lucide-react";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { useCMS } from "@/context/CMSContext";
 import { Link } from "react-router-dom";
-import heroIllustration from "@/assets/hero-illustration.jpg";
 
 const Stories = () => {
-  const { stories, testimonials } = useCMS();
+  const { stories, testimonials, siteContent } = useCMS();
+  const sp = siteContent.storiesPage;
 
   const featuredStory = stories.find((s) => s.featured) || stories[0];
   const otherStories = stories.filter((s) => s.id !== featuredStory?.id);
@@ -20,9 +20,9 @@ const Stories = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <HeroSection
-          title={<>Stories of <span className="text-primary-dark">Change</span></>}
-          description="Real stories from the communities we serve, showcasing transformation, resilience, and hope"
-          image={heroIllustration}
+          title={<>{sp.hero.title} <span className="text-primary-dark">{sp.hero.highlightWord}</span></>}
+          description={sp.hero.description}
+          image={sp.hero.image}
           alt="Stories of Change"
           className="from-primary/95 via-primary/85 to-primary-light/70"
         />
@@ -58,7 +58,7 @@ const Stories = () => {
 
                 <div className="lg:col-span-6 lg:pl-10">
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-4 block">
-                    FEATURED NARRATIVE
+                    {sp.featuredEyebrow}
                   </span>
                   <h2 className="text-4xl md:text-6xl font-black tracking-tightest text-secondary uppercase leading-[0.9] mb-8">
                     {featuredStory.title}
@@ -113,7 +113,7 @@ const Stories = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="mb-20">
               <h2 className="text-5xl md:text-8xl font-black tracking-tightest text-secondary uppercase leading-[0.85] text-center">
-                More <br /> Transformations
+                {sp.moreTitle}
               </h2>
             </div>
 
@@ -180,10 +180,10 @@ const Stories = () => {
             <div className="container mx-auto px-6 md:px-10">
               <div className="text-center mb-24">
                 <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary mb-4 block">
-                  COMMUNITY VOICES
+                  {sp.voicesEyebrow}
                 </span>
                 <h2 className="text-4xl md:text-6xl font-black tracking-tightest leading-[0.9] uppercase text-secondary">
-                  Echoes of <br /> Impact
+                  {sp.voicesTitle}
                 </h2>
               </div>
 
