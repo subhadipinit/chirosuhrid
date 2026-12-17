@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useCMS } from "@/context/CMSContext";
-import { Lock, Mail, Eye, EyeOff, ArrowLeft, HeartHandshake, ArrowRight, ShieldCheck } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff, ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ADMIN_BTN_PRIMARY, ADMIN_BTN_SECONDARY, ADMIN_CARD_CLS, ADMIN_INPUT_CLS } from "./components/adminStyles";
+import teamImage from "@/assets/team.jpeg";
+import { ADMIN_BTN_PRIMARY, ADMIN_INPUT_CLS } from "./components/adminStyles";
 
 const AdminLogin: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -15,13 +16,15 @@ const AdminLogin: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const { login, isAuthenticated } = useAuth();
-  const { siteSettings } = useCMS();
+  const { siteSettings, siteContent } = useCMS();
   const navigate = useNavigate();
   const location = useLocation();
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || "/admin";
+  const siteName = siteSettings.siteName || "SUHRID";
+  const logoSrc = siteSettings.siteLogo || "/logo.png";
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isAuthenticated) {
       navigate(from, { replace: true });
     }
@@ -38,49 +41,93 @@ const AdminLogin: React.FC = () => {
     if (res.success) {
       navigate(from, { replace: true });
     } else {
-      setErrorMessage(res.error || "Could not sign in. Please check your email and password.");
+      setErrorMessage(
+        res.error || "Could not sign in. Please check your email and password."
+      );
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9F8] text-secondary flex flex-col justify-between selection:bg-primary/20 selection:text-primary-dark">
-      {/* Top Bar Navigation */}
-      <header className="py-5 px-6 md:px-10 max-w-6xl w-full mx-auto flex items-center justify-between">
-        <Link to="/" className={ADMIN_BTN_SECONDARY}>
-          <ArrowLeft className="w-4 h-4 stroke-[1.7] text-primary" />
-          <span>Back to Website</span>
-        </Link>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FAFBF9] text-secondary selection:bg-primary/20 selection:text-primary-dark">
+      {/* Left Visual Column (Desktop) */}
+      <aside className="hidden lg:flex lg:w-[46%] xl:w-[44%] relative bg-[#0B121E] text-white flex-col justify-between p-10 overflow-hidden shrink-0">
+        <img
+          src={teamImage}
+          alt={`${siteName} field team`}
+          className="absolute inset-0 w-full h-full object-cover opacity-50"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B121E] via-[#0B121E]/45 to-[#0B121E]/80" />
 
-        <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-emerald-200 bg-emerald-50 text-primary-dark">
-          <span className="w-2 h-2 rounded-full bg-primary" />
-          <span>Staff Access</span>
+        {/* Top Navigation */}
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex items-center gap-3 group">
+            <img
+              src={logoSrc}
+              alt={siteName}
+              className="w-10 h-10 object-contain shrink-0"
+            />
+            <span className="font-poppins font-semibold text-base tracking-tight text-white group-hover:text-emerald-300 transition-colors">
+              {siteName}
+            </span>
+          </Link>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 stroke-[1.5]" />
+            <span>Back to website</span>
+          </Link>
         </div>
-      </header>
 
-      {/* Main Login Card */}
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md">
-          {/* Brand Header */}
-          <div className="text-center mb-6">
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary text-white mb-4 shadow-sm hover:bg-primary-dark transition-colors"
-            >
-              <HeartHandshake className="w-6 h-6 stroke-[1.7]" />
-            </Link>
+        {/* Bottom Statement */}
+        <div className="relative z-10 max-w-md space-y-3">
+          <h2 className="font-poppins font-semibold text-2xl xl:text-3xl leading-snug text-white">
+            Share field stories, health camps, and center updates with your community.
+          </h2>
+          <p className="text-xs text-slate-300">
+            {siteContent.chrome.footerRegdLine}
+          </p>
+        </div>
+      </aside>
 
-            <h1 className="text-2xl font-poppins font-semibold tracking-tight text-secondary">
-              {siteSettings.siteName || "SUHRID"} Staff Portal
-            </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Sign in with your team email and password to manage the website
-            </p>
-          </div>
+      {/* Right Sign-In Canvas */}
+      <div className="flex-1 flex flex-col justify-between px-6 py-6 sm:px-10 sm:py-8">
+        {/* Mobile Header */}
+        <header className="flex lg:hidden items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2.5">
+            <img src={logoSrc} alt={siteName} className="w-9 h-9 object-contain shrink-0" />
+            <span className="font-poppins font-semibold text-base text-secondary">
+              {siteName}
+            </span>
+          </Link>
 
-          {/* Form Card */}
-          <div className={`${ADMIN_CARD_CLS} p-6 sm:p-8`}>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-secondary transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 stroke-[1.5]" />
+            <span>Website</span>
+          </Link>
+        </header>
+
+        {/* Centered Minimal Form */}
+        <main className="flex-1 flex items-center justify-center py-10">
+          <div className="w-full max-w-sm">
+            <div className="mb-7">
+              <h1 className="font-poppins font-semibold text-2xl sm:text-3xl tracking-tight text-secondary">
+                Staff sign in
+              </h1>
+              <p className="text-sm text-slate-500 mt-1.5">
+                Enter your team email and password to open the editor
+              </p>
+            </div>
+
             {errorMessage && (
-              <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm leading-relaxed">
+              <div
+                role="alert"
+                className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm leading-relaxed"
+              >
                 {errorMessage}
               </div>
             )}
@@ -91,18 +138,19 @@ const AdminLogin: React.FC = () => {
                   htmlFor="admin-email"
                   className="text-sm font-medium text-secondary block mb-1.5"
                 >
-                  Staff Email
+                  Staff email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 stroke-[1.6]" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
                   <Input
                     id="admin-email"
                     type="email"
+                    autoComplete="email"
                     required
                     placeholder="name@suhrid.org"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={`${ADMIN_INPUT_CLS} pl-10`}
+                    className={`${ADMIN_INPUT_CLS} h-11 pl-10`}
                   />
                 </div>
               </div>
@@ -115,23 +163,28 @@ const AdminLogin: React.FC = () => {
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 stroke-[1.6]" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
                   <Input
                     id="admin-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     required
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={`${ADMIN_INPUT_CLS} pl-10 pr-11`}
+                    className={`${ADMIN_INPUT_CLS} h-11 pl-10 pr-11`}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-secondary transition-colors"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4 stroke-[1.5]" />
+                    ) : (
+                      <Eye className="w-4 h-4 stroke-[1.5]" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -143,34 +196,27 @@ const AdminLogin: React.FC = () => {
                   className={`w-full h-11 ${ADMIN_BTN_PRIMARY}`}
                 >
                   {isSubmitting ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
                       <span>Signing in...</span>
-                    </div>
+                    </span>
                   ) : (
                     <>
-                      <span>Sign In</span>
-                      <ArrowRight className="w-4 h-4 stroke-[1.8]" />
+                      <span>Sign in</span>
+                      <ArrowRight className="w-4 h-4 stroke-[1.75]" />
                     </>
                   )}
                 </Button>
               </div>
             </form>
-
-            <div className="mt-6 pt-4 border-t border-slate-100 text-center">
-              <p className="text-xs text-slate-500 flex items-center justify-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-primary stroke-[1.7]" />
-                Authorized NGO Team Access Only
-              </p>
-            </div>
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* Footer */}
-      <footer className="py-5 text-center text-xs text-slate-400">
-        <p>&copy; {new Date().getFullYear()} Chirosuhrid Social Welfare Society · Staff Portal</p>
-      </footer>
+        {/* Quiet Footer Note */}
+        <footer className="text-xs text-slate-400 text-center lg:text-right">
+          &copy; {new Date().getFullYear()} {siteName} Staff Portal
+        </footer>
+      </div>
     </div>
   );
 };
