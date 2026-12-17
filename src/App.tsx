@@ -50,7 +50,10 @@ const App = () => (
         <CMSProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter basename={appBasename}>
+          <BrowserRouter
+            basename={appBasename}
+            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+          >
             <AnnouncementBanner />
             <ScrollToTop />
             <Suspense fallback={<PageLoader />}>
