@@ -8,10 +8,10 @@ export const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full border-4 border-amber-500/20 border-t-amber-500 animate-spin" />
-          <p className="text-sm text-slate-400 font-medium">Verifying Admin Session...</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#fafaf9] text-stone-900">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-stone-300 border-t-stone-800 animate-spin" />
+          <p className="text-xs text-stone-500 font-mono">Verifying administrative session...</p>
         </div>
       </div>
     );

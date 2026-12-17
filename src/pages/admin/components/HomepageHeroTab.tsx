@@ -103,11 +103,11 @@ export const HomepageHeroTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Homepage Hero</h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Update the primary cover image, display headline, and call-to-action buttons.
+          <h2 className="text-xl font-semibold text-stone-900 tracking-tight">Homepage Cover & Banner</h2>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Configure the primary photography, display title, and call-to-action routing
           </p>
         </div>
 
@@ -116,23 +116,23 @@ export const HomepageHeroTab: React.FC = () => {
             to="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-200 px-3.5 py-2 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-stone-950 bg-white border border-stone-200 px-3 py-1.5 rounded-md transition-colors"
           >
-            <Eye className="w-3.5 h-3.5 text-slate-400" />
+            <Eye className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
             <span>View Live</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
           </Link>
 
           <Button
             onClick={handleSave}
             disabled={isSaving}
-            className="h-9 px-4 rounded-lg bg-primary hover:bg-primary-dark text-white font-medium text-xs gap-1.5 shadow-xs"
+            className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs gap-1.5 shadow-2xs"
           >
             {isSaving ? (
               <span>Saving...</span>
             ) : (
               <>
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5 stroke-[1.6]" />
                 <span>Save Changes</span>
               </>
             )}
@@ -141,25 +141,25 @@ export const HomepageHeroTab: React.FC = () => {
       </div>
 
       {/* Main Grid: Form Editor & Preview */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Editor Form (7 columns) */}
-        <form onSubmit={handleSave} className="xl:col-span-7 space-y-5">
+        <form onSubmit={handleSave} className="xl:col-span-7 space-y-4">
           {/* 1. Photo Selection */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <ImageIcon className="w-4 h-4 text-primary" />
+          <div className="bg-white rounded-lg border border-stone-200/80 p-5 shadow-2xs space-y-3.5">
+            <div className="flex items-center gap-2 pb-2.5 border-b border-stone-100">
+              <ImageIcon className="w-4 h-4 text-stone-400 stroke-[1.6]" />
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Cover Photograph</h3>
-                <p className="text-xs text-slate-500">The feature image displayed on the homepage</p>
+                <h3 className="text-xs font-semibold text-stone-900">Cover Photograph</h3>
+                <p className="text-[11px] text-stone-500">The high-resolution visual shown on the hero banner</p>
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <Label className="text-xs font-medium text-slate-700">Image URL or File Upload *</Label>
-                  <label className="text-xs font-medium text-primary hover:text-primary-dark cursor-pointer flex items-center gap-1">
-                    <UploadCloud className="w-3.5 h-3.5" />
+                  <Label className="text-xs font-medium text-stone-700">Image URL or File Upload *</Label>
+                  <label className="text-xs font-medium text-stone-700 hover:text-stone-950 cursor-pointer flex items-center gap-1">
+                    <UploadCloud className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
                     <span>{isUploading ? "Uploading..." : "Upload from device"}</span>
                     <input
                       type="file"
@@ -175,29 +175,29 @@ export const HomepageHeroTab: React.FC = () => {
                   value={formData.image}
                   onChange={(e) => handleChange("image", e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="h-10 text-xs font-mono rounded-lg border-slate-300"
+                  className="h-8.5 text-xs font-mono rounded-md border-stone-200"
                 />
               </div>
 
               {/* Presets */}
               <div>
-                <span className="text-xs font-medium text-slate-500 block mb-2">Preset Options:</span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <span className="text-[11px] font-medium text-stone-500 block mb-1.5">Preset Curations:</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {PRESET_PHOTOS.map((preset) => (
                     <button
                       key={preset.name}
                       type="button"
                       onClick={() => handleChange("image", preset.url)}
-                      className={`p-2 rounded-lg border text-left transition-all ${
+                      className={`p-1.5 rounded-md border text-left transition-colors ${
                         formData.image === preset.url
-                          ? "border-primary bg-primary/5 ring-1 ring-primary"
-                          : "border-slate-200 hover:border-slate-300 bg-slate-50"
+                          ? "border-stone-900 bg-stone-100 ring-1 ring-stone-900"
+                          : "border-stone-200 hover:border-stone-300 bg-stone-50"
                       }`}
                     >
-                      <div className="h-14 rounded-md overflow-hidden mb-1.5 bg-slate-200">
+                      <div className="h-12 rounded overflow-hidden mb-1 bg-stone-200">
                         <img src={preset.url} alt={preset.name} className="w-full h-full object-cover" />
                       </div>
-                      <span className="text-[11px] font-medium text-slate-700 block truncate">
+                      <span className="text-[11px] font-medium text-stone-800 block truncate">
                         {preset.name}
                       </span>
                     </button>
@@ -208,31 +208,31 @@ export const HomepageHeroTab: React.FC = () => {
           </div>
 
           {/* 2. Headline & Narrative */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <Type className="w-4 h-4 text-primary" />
+          <div className="bg-white rounded-lg border border-stone-200/80 p-5 shadow-2xs space-y-3.5">
+            <div className="flex items-center gap-2 pb-2.5 border-b border-stone-100">
+              <Type className="w-4 h-4 text-stone-400 stroke-[1.6]" />
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Headline & Description</h3>
-                <p className="text-xs text-slate-500">The primary display title and opening summary</p>
+                <h3 className="text-xs font-semibold text-stone-900">Headline & Description</h3>
+                <p className="text-[11px] text-stone-500">The primary display title and opening summary</p>
               </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <Label className="text-xs font-medium text-slate-700 mb-1.5 block">
-                    Accent Word <span className="text-emerald-600 font-bold">(Emerald)</span>
+                  <Label className="text-xs font-medium text-stone-700 mb-1 block">
+                    Accent Word
                   </Label>
                   <Input
                     value={formData.highlightWord}
                     onChange={(e) => handleChange("highlightWord", e.target.value)}
                     placeholder="e.g. Intentional"
-                    className="h-10 text-xs font-medium rounded-lg border-emerald-300 bg-emerald-50/50 text-emerald-800"
+                    className="h-8.5 text-xs font-medium rounded-md border-stone-200 bg-stone-50 text-stone-900"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <Label className="text-xs font-medium text-slate-700 mb-1.5 block">
+                  <Label className="text-xs font-medium text-stone-700 mb-1 block">
                     Headline Title *
                   </Label>
                   <Input
@@ -240,13 +240,13 @@ export const HomepageHeroTab: React.FC = () => {
                     value={formData.title}
                     onChange={(e) => handleChange("title", e.target.value)}
                     placeholder="e.g. Living. or Transformation."
-                    className="h-10 text-xs font-medium rounded-lg border-slate-300"
+                    className="h-8.5 text-xs font-medium rounded-md border-stone-200"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 mb-1.5 block">
+                <Label className="text-xs font-medium text-stone-700 mb-1 block">
                   Mission Statement Description *
                 </Label>
                 <Textarea
@@ -255,65 +255,65 @@ export const HomepageHeroTab: React.FC = () => {
                   value={formData.description}
                   onChange={(e) => handleChange("description", e.target.value)}
                   placeholder="Describe your organization's mission and philosophy..."
-                  className="p-3 rounded-lg border-slate-300 text-xs resize-none"
+                  className="p-2.5 rounded-md border-stone-200 text-xs resize-none"
                 />
               </div>
             </div>
           </div>
 
           {/* 3. Call-to-Action Buttons */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <Link2 className="w-4 h-4 text-primary" />
+          <div className="bg-white rounded-lg border border-stone-200/80 p-5 shadow-2xs space-y-3.5">
+            <div className="flex items-center gap-2 pb-2.5 border-b border-stone-100">
+              <Link2 className="w-4 h-4 text-stone-400 stroke-[1.6]" />
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Action Buttons</h3>
-                <p className="text-xs text-slate-500">Links displayed below the headline description</p>
+                <h3 className="text-xs font-semibold text-stone-900">Action Routing</h3>
+                <p className="text-[11px] text-stone-500">Button labels and destinations on the cover</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Primary */}
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
-                <span className="text-xs font-semibold text-emerald-700 block">Primary Button (Solid)</span>
+              <div className="p-3 rounded-md bg-stone-50/70 border border-stone-200/80 space-y-2">
+                <span className="text-xs font-medium text-stone-800 block">Primary Action (Solid)</span>
                 <div>
-                  <Label className="text-[11px] text-slate-600 mb-1 block">Label</Label>
+                  <Label className="text-[11px] text-stone-500 mb-1 block">Label</Label>
                   <Input
                     value={formData.primaryActionText}
                     onChange={(e) => handleChange("primaryActionText", e.target.value)}
                     placeholder="Join the Movement"
-                    className="h-9 text-xs rounded-md border-slate-300 bg-white"
+                    className="h-8 text-xs rounded-md border-stone-200 bg-white"
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-slate-600 mb-1 block">Link URL</Label>
+                  <Label className="text-[11px] text-stone-500 mb-1 block">Destination Path</Label>
                   <Input
                     value={formData.primaryActionHref}
                     onChange={(e) => handleChange("primaryActionHref", e.target.value)}
                     placeholder="/volunteer"
-                    className="h-9 text-xs font-mono rounded-md border-slate-300 bg-white"
+                    className="h-8 text-xs font-mono rounded-md border-stone-200 bg-white"
                   />
                 </div>
               </div>
 
               {/* Secondary */}
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
-                <span className="text-xs font-semibold text-slate-700 block">Secondary Button (Outline)</span>
+              <div className="p-3 rounded-md bg-stone-50/70 border border-stone-200/80 space-y-2">
+                <span className="text-xs font-medium text-stone-800 block">Secondary Action (Outline)</span>
                 <div>
-                  <Label className="text-[11px] text-slate-600 mb-1 block">Label</Label>
+                  <Label className="text-[11px] text-stone-500 mb-1 block">Label</Label>
                   <Input
                     value={formData.secondaryActionText}
                     onChange={(e) => handleChange("secondaryActionText", e.target.value)}
                     placeholder="Learn Our Story"
-                    className="h-9 text-xs rounded-md border-slate-300 bg-white"
+                    className="h-8 text-xs rounded-md border-stone-200 bg-white"
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-slate-600 mb-1 block">Link URL</Label>
+                  <Label className="text-[11px] text-stone-500 mb-1 block">Destination Path</Label>
                   <Input
                     value={formData.secondaryActionHref}
                     onChange={(e) => handleChange("secondaryActionHref", e.target.value)}
                     placeholder="/about"
-                    className="h-9 text-xs font-mono rounded-md border-slate-300 bg-white"
+                    className="h-8 text-xs font-mono rounded-md border-stone-200 bg-white"
                   />
                 </div>
               </div>
@@ -321,42 +321,42 @@ export const HomepageHeroTab: React.FC = () => {
           </div>
 
           {/* Form Actions */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between pt-1">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleResetToDefault}
-              className="h-9 rounded-lg text-xs text-slate-600 gap-1.5 border-slate-200"
+              className="h-8 rounded-md text-xs text-stone-600 gap-1.5 border-stone-200 shadow-none"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 stroke-[1.6]" />
               <span>Reset Defaults</span>
             </Button>
 
             <Button
               type="submit"
               disabled={isSaving}
-              className="h-9 px-5 rounded-lg bg-primary hover:bg-primary-dark text-white font-medium text-xs gap-1.5 shadow-xs"
+              className="h-8 px-4 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs gap-1.5 shadow-2xs"
             >
-              <Check className="w-3.5 h-3.5" />
+              <Check className="w-3.5 h-3.5 stroke-[1.6]" />
               <span>{isSaving ? "Saving..." : "Save Changes"}</span>
             </Button>
           </div>
         </form>
 
         {/* Live Preview (5 columns) */}
-        <div className="xl:col-span-5 sticky top-24">
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <span className="text-xs font-semibold text-slate-900">Live Preview</span>
-              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+        <div className="xl:col-span-5 sticky top-20">
+          <div className="bg-white rounded-lg border border-stone-200/80 p-4 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-stone-100">
+              <span className="text-xs font-medium text-stone-900">Live Preview</span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-stone-200 text-stone-500 bg-stone-50">
                 Split Layout
               </span>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {/* Photo */}
-              <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-slate-100 border border-slate-200">
+              <div className="relative aspect-[4/3] rounded-md overflow-hidden bg-stone-100 border border-stone-200">
                 <img
                   src={formData.image || defaultHomepageHero.image}
                   alt="Hero Preview"
@@ -365,24 +365,24 @@ export const HomepageHeroTab: React.FC = () => {
               </div>
 
               {/* Text */}
-              <div className="space-y-2">
-                <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
+              <div className="space-y-1.5">
+                <h3 className="text-xl font-semibold text-stone-900 tracking-tight leading-tight">
                   {formData.highlightWord && (
-                    <span className="text-primary-dark">{formData.highlightWord} </span>
+                    <span className="text-emerald-800">{formData.highlightWord} </span>
                   )}
                   {formData.title || "Living."}
                 </h3>
 
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-stone-600 leading-relaxed">
                   {formData.description || "A group of young people who believe in sharing happiness with others."}
                 </p>
 
                 {/* Buttons */}
                 <div className="pt-2 flex flex-wrap gap-2">
-                  <span className="px-4 py-2 rounded-full bg-primary text-white text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1.5 rounded-md bg-stone-900 text-white text-xs font-medium">
                     {formData.primaryActionText || "Join the Movement"}
                   </span>
-                  <span className="px-4 py-2 rounded-full border border-slate-300 text-slate-700 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1.5 rounded-md border border-stone-300 text-stone-700 text-xs font-medium">
                     {formData.secondaryActionText || "Learn Our Story"}
                   </span>
                 </div>

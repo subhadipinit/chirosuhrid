@@ -150,33 +150,33 @@ export const EventsTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Events & Camps</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Schedule upcoming free health clinics, distribution drives, and youth summits.
+          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Camps & Outreach Events</h1>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Free health clinics, eye camps, distribution drives, and youth seminars
           </p>
         </div>
 
         <Button
           onClick={handleOpenAddModal}
-          className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs gap-2 shrink-0"
+          className="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs shadow-2xs gap-1.5 shrink-0"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5 stroke-[1.8]" />
           <span>Add Event</span>
         </Button>
       </div>
 
       {/* Events Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {events.map((evt) => (
           <div
             key={evt.id}
-            className="rounded-xl border border-slate-200 bg-white shadow-xs hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden flex flex-col justify-between"
+            className="rounded-lg border border-stone-200/80 bg-white shadow-2xs hover:border-stone-300 transition-colors overflow-hidden flex flex-col justify-between"
           >
             <div>
               {/* Image banner with status tag */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
                 {evt.image ? (
                   <img
                     src={evt.image}
@@ -184,18 +184,20 @@ export const EventsTab: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400">
-                    <Activity className="w-10 h-10" />
+                  <div className="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400">
+                    <Activity className="w-8 h-8 stroke-[1.6]" />
                   </div>
                 )}
 
-                <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                  <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-white/95 text-slate-800 shadow-xs backdrop-blur-xs">
+                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-white text-stone-800 border border-stone-200/80">
                     {evt.category}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-md text-xs font-medium text-white shadow-xs ${
-                      evt.status === "upcoming" ? "bg-emerald-600" : "bg-slate-700"
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono border ${
+                      evt.status === "upcoming"
+                        ? "bg-emerald-50 text-emerald-900 border-emerald-200"
+                        : "bg-stone-100 text-stone-700 border-stone-200"
                     }`}
                   >
                     {evt.status === "upcoming" ? "Upcoming" : "Completed"}
@@ -204,33 +206,33 @@ export const EventsTab: React.FC = () => {
               </div>
 
               {/* Event Content */}
-              <div className="p-5 space-y-3">
-                <div className="text-xs font-medium text-emerald-700 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
+              <div className="p-4 space-y-2.5">
+                <div className="text-xs font-medium text-stone-700 font-mono flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
                   <span>{evt.date}</span>
                 </div>
 
-                <h3 className="text-base font-semibold text-slate-900 leading-snug">
+                <h3 className="text-sm font-semibold text-stone-900 leading-snug">
                   {evt.title}
                 </h3>
-                <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
                   {evt.description}
                 </p>
 
-                <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                <div className="pt-2.5 border-t border-stone-100 space-y-1 text-xs text-stone-600">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0 stroke-[1.6]" />
                     <span className="truncate">{evt.location}</span>
                   </div>
                   {evt.time && (
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <div className="flex items-center gap-2 font-mono text-[11px]">
+                      <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0 stroke-[1.6]" />
                       <span>{evt.time}</span>
                     </div>
                   )}
                   {evt.coordinatorName && (
                     <div className="flex items-center gap-2">
-                      <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <User className="w-3.5 h-3.5 text-stone-400 shrink-0 stroke-[1.6]" />
                       <span>Coordinator: {evt.coordinatorName}</span>
                     </div>
                   )}
@@ -239,23 +241,23 @@ export const EventsTab: React.FC = () => {
             </div>
 
             {/* Bottom Actions */}
-            <div className="p-3 px-5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-1.5">
+            <div className="p-2.5 px-4 bg-stone-50/60 border-t border-stone-100 flex items-center justify-end gap-1.5">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handleOpenEditModal(evt)}
-                className="h-8 px-2.5 rounded-lg border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 gap-1.5"
+                className="h-7.5 px-2.5 rounded-md border-stone-200 bg-white hover:bg-stone-50 text-xs font-medium text-stone-700 shadow-none gap-1.5"
               >
-                <Edit2 className="w-3 h-3" />
+                <Edit2 className="w-3 h-3 stroke-[1.6]" />
                 Edit
               </Button>
               <button
                 type="button"
                 onClick={() => handleDelete(evt.id, evt.title)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                className="w-7.5 h-7.5 rounded-md flex items-center justify-center text-stone-400 hover:text-rose-700 hover:bg-rose-50 transition-colors"
                 title="Delete Event"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
               </button>
             </div>
           </div>
@@ -264,34 +266,34 @@ export const EventsTab: React.FC = () => {
 
       {/* Add / Edit Event Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg bg-white border border-slate-200 text-slate-900 rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg bg-white border border-stone-200/80 text-stone-900 rounded-lg shadow-lg p-5 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-lg font-semibold text-slate-900">
+            <DialogTitle className="text-base font-semibold text-stone-900">
               {editingEvent ? "Edit Event" : "Add Event / Camp"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4 pt-2">
             <div>
-              <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                Event Title <span className="text-red-500">*</span>
+              <Label className="text-xs font-medium text-stone-700 block mb-1.5">
+                Event Title <span className="text-rose-600">*</span>
               </Label>
               <Input
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Free Eye Screening & General Health Camp"
-                className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Category</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Category</Label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as CommunityEvent["category"])}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full h-8.5 px-2.5 rounded-md border border-stone-200 bg-white text-xs text-stone-900 focus:outline-none focus:border-stone-400"
                 >
                   <option value="Health Camp">Health Camp</option>
                   <option value="Education Drive">Education Drive</option>
@@ -302,11 +304,11 @@ export const EventsTab: React.FC = () => {
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Status</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Status</Label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as CommunityEvent["status"])}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full h-8.5 px-2.5 rounded-md border border-stone-200 bg-white text-xs text-stone-900 focus:outline-none focus:border-stone-400"
                 >
                   <option value="upcoming">Upcoming</option>
                   <option value="completed">Completed</option>
@@ -316,59 +318,59 @@ export const EventsTab: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Date / Schedule <span className="text-red-500">*</span>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">
+                  Date / Schedule <span className="text-rose-600">*</span>
                 </Label>
                 <Input
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   placeholder="e.g. Sunday, Oct 26, 2024"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Timings</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Timings</Label>
                 <Input
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
                   placeholder="e.g. 09:00 AM - 04:00 PM"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Location / Venue <span className="text-red-500">*</span>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">
+                  Location / Venue <span className="text-rose-600">*</span>
                 </Label>
                 <Input
                   required
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="e.g. Midnapore Rural Center"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Associated Center</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Associated Center</Label>
                 <Input
                   value={centerName}
                   onChange={(e) => setCenterName(e.target.value)}
                   placeholder="Midnapore Center"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <Label className="text-xs font-medium text-slate-700">Banner Photo</Label>
-                <label className="text-xs font-medium text-emerald-600 hover:text-emerald-700 cursor-pointer flex items-center gap-1">
-                  <UploadCloud className="w-3.5 h-3.5" />
+                <Label className="text-xs font-medium text-stone-700">Banner Photo</Label>
+                <label className="text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer flex items-center gap-1">
+                  <UploadCloud className="w-3.5 h-3.5 stroke-[1.6]" />
                   {isUploading ? "Uploading..." : "Upload photo"}
                   <input
                     type="file"
@@ -383,10 +385,10 @@ export const EventsTab: React.FC = () => {
                 value={image}
                 onChange={(e) => setImage(e.target.value)}
                 placeholder="https://..."
-                className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono text-xs focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="h-8.5 px-3 rounded-md border-stone-200 text-xs font-mono focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
               {image && (
-                <div className="mt-2 h-24 rounded-lg overflow-hidden bg-slate-100 border border-slate-200">
+                <div className="mt-2 h-24 rounded-md overflow-hidden bg-stone-100 border border-stone-200/80">
                   <img src={image} alt="Preview" className="w-full h-full object-cover" />
                 </div>
               )}
@@ -394,51 +396,51 @@ export const EventsTab: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Coordinator Name</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Coordinator Name</Label>
                 <Input
                   value={coordinatorName}
                   onChange={(e) => setCoordinatorName(e.target.value)}
                   placeholder="e.g. Arun Tarai"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Coordinator Phone</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Coordinator Phone</Label>
                 <Input
                   value={coordinatorContact}
                   onChange={(e) => setCoordinatorContact(e.target.value)}
                   placeholder="+91 97327 34055"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-slate-700 block mb-1.5">Description</Label>
+              <Label className="text-xs font-medium text-stone-700 block mb-1.5">Description</Label>
               <Textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Event agenda, requirements, and target audience..."
-                className="rounded-lg border-slate-300 text-sm p-3 focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="rounded-md border-stone-200 text-xs p-2.5 focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-slate-200 gap-2 sm:gap-0">
+            <DialogFooter className="pt-3 border-t border-stone-100 gap-2 sm:gap-0">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsModalOpen(false)}
-                className="h-9 px-4 rounded-lg text-sm border-slate-200 text-slate-700 hover:bg-slate-100"
+                className="h-8 px-3 rounded-md border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 shadow-none"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium gap-1.5"
+                className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium gap-1.5 shadow-2xs"
               >
-                <Check className="w-4 h-4" />
+                <Check className="w-3.5 h-3.5 stroke-[1.8]" />
                 {editingEvent ? "Save Changes" : "Create Event"}
               </Button>
             </DialogFooter>

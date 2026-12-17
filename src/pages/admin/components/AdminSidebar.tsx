@@ -1,7 +1,6 @@
 import React from "react";
 import {
   LayoutDashboard,
-  Sparkles,
   BookOpen,
   Image as ImageIcon,
   GraduationCap,
@@ -10,7 +9,6 @@ import {
   Settings,
   Inbox,
   Cloud,
-  ChevronRight,
   Shield,
   LogOut,
   User,
@@ -18,8 +16,8 @@ import {
   Calendar,
   Users,
   FileText,
+  Sliders,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { useCMS } from "@/context/CMSContext";
 import { useAuth } from "@/context/AuthContext";
 
@@ -64,70 +62,70 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
     {
       groupLabel: "General",
       items: [
-        { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { id: "dashboard", label: "Overview", icon: LayoutDashboard },
       ],
     },
     {
       groupLabel: "Content",
       items: [
-        { id: "hero", label: "Homepage Hero", icon: Sparkles },
+        { id: "hero", label: "Cover & Banner", icon: Sliders },
         { id: "stories", label: "Stories", icon: BookOpen, badge: stories.length },
-        { id: "gallery", label: "Gallery", icon: ImageIcon, badge: gallery.length },
-        { id: "programs", label: "Programs", icon: GraduationCap, badge: programs.length },
-        { id: "stats", label: "Impact Stats", icon: TrendingUp },
+        { id: "gallery", label: "Field Gallery", icon: ImageIcon, badge: gallery.length },
+        { id: "programs", label: "Pillar Programs", icon: GraduationCap, badge: programs.length },
+        { id: "stats", label: "Impact Metrics", icon: TrendingUp },
         { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
       ],
     },
     {
       groupLabel: "Operations",
       items: [
-        { id: "centers", label: "Centers", icon: MapPin, badge: centers.length },
-        { id: "events", label: "Events & Camps", icon: Calendar, badge: events.length },
-        { id: "team", label: "Team Members", icon: Users, badge: teamMembers.length },
-        { id: "reports", label: "Annual Reports", icon: FileText, badge: reports.length },
+        { id: "centers", label: "Learning Centers", icon: MapPin, badge: centers.length },
+        { id: "events", label: "Camps & Events", icon: Calendar, badge: events.length },
+        { id: "team", label: "Trustees & Mentors", icon: Users, badge: teamMembers.length },
+        { id: "reports", label: "Annual Filings", icon: FileText, badge: reports.length },
       ],
     },
     {
-      groupLabel: "Settings & Inquiries",
+      groupLabel: "Administration",
       items: [
         {
           id: "inquiries",
           label: "Inquiries",
           icon: Inbox,
           badge: unreadInquiries > 0 ? unreadInquiries : undefined,
-          badgeColor: "bg-amber-100 text-amber-800",
+          badgeColor: "bg-amber-50 text-amber-900 border-amber-200/80",
         },
-        { id: "settings", label: "Site Settings", icon: Settings },
-        { id: "sync", label: "Backups & Cloud", icon: Cloud },
+        { id: "settings", label: "Site Registry", icon: Settings },
+        { id: "sync", label: "Database & Backups", icon: Cloud },
       ],
     },
   ];
 
   return (
-    <aside className="w-64 lg:w-72 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 h-full z-20 select-none">
+    <aside className="w-64 bg-white border-r border-stone-200/80 flex flex-col justify-between shrink-0 h-full z-20 select-none">
       {/* Brand Header */}
-      <div className="h-16 px-6 flex items-center justify-between border-b border-slate-200 shrink-0 bg-white">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-bold shadow-xs">
-            <Shield className="w-4 h-4 stroke-[2.5]" />
+      <div className="h-14 px-4 flex items-center justify-between border-b border-stone-200/80 shrink-0 bg-white">
+        <button
+          onClick={() => onSelectTab("dashboard")}
+          className="flex items-center gap-2.5 text-left group"
+        >
+          <div className="w-7 h-7 rounded-md bg-stone-900 text-stone-100 flex items-center justify-center font-medium group-hover:bg-stone-800 transition-colors">
+            <Shield className="w-3.5 h-3.5 stroke-[1.8]" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-bold text-slate-900 tracking-tight">SUHRID</span>
-              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                Admin
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 font-medium">Content Management</p>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-stone-900 tracking-tight">SUHRID</span>
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-stone-200 text-stone-500 bg-stone-50">
+              Admin
+            </span>
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Navigation List */}
-      <div className="p-4 space-y-6 flex-1 min-h-0 overflow-y-auto">
+      <div className="p-3 space-y-4 flex-1 min-h-0 overflow-y-auto">
         {navGroups.map((group) => (
-          <div key={group.groupLabel} className="space-y-1">
-            <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
+          <div key={group.groupLabel} className="space-y-0.5">
+            <span className="px-2.5 text-[11px] font-medium text-stone-400 block mb-1">
               {group.groupLabel}
             </span>
 
@@ -138,23 +136,28 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
                 <button
                   key={item.id}
                   onClick={() => onSelectTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                  className={`w-full h-[34px] flex items-center justify-between px-2.5 rounded-md text-[13px] font-medium transition-colors relative ${
                     isActive
-                      ? "bg-primary text-white font-semibold shadow-xs"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                      ? "bg-stone-100 text-stone-950 font-medium border border-stone-200/80 shadow-2xs"
+                      : "text-stone-600 hover:text-stone-950 hover:bg-stone-50 border border-transparent"
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-1 h-3 rounded-full shrink-0 transition-colors ${
+                        isActive ? "bg-emerald-700" : "bg-transparent"
+                      }`}
+                    />
+                    <Icon className={`w-4 h-4 shrink-0 stroke-[1.6] ${isActive ? "text-stone-900" : "text-stone-400"}`} />
                     <span className="truncate">{item.label}</span>
                   </div>
 
                   {item.badge !== undefined && (
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                      className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded border ${
                         isActive
-                          ? "bg-white/20 text-white"
-                          : item.badgeColor || "bg-slate-100 text-slate-600"
+                          ? "bg-white text-stone-800 border-stone-200"
+                          : item.badgeColor || "bg-stone-50 text-stone-500 border-stone-200/60"
                       }`}
                     >
                       {item.badge}
@@ -168,29 +171,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
       </div>
 
       {/* User Footer */}
-      <div className="p-4 border-t border-slate-200 shrink-0 bg-white">
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shrink-0">
-              <User className="w-4 h-4" />
+      <div className="p-3 border-t border-stone-200/80 shrink-0 bg-stone-50/40">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-md bg-white border border-stone-200 text-stone-600 flex items-center justify-center font-mono text-xs shrink-0">
+              <User className="w-3.5 h-3.5 stroke-[1.6]" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-900 truncate">
-                {user?.email || "admin@suhrid.org"}
+              <p className="text-xs font-medium text-stone-900 truncate leading-tight">
+                {user?.email ? user.email.split("@")[0] : "admin"}
               </p>
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[10px] text-slate-500 font-medium truncate">Administrator</span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+                <span className="text-[10px] text-stone-400 font-mono truncate">Coordinator</span>
               </div>
             </div>
           </div>
 
           <button
             onClick={logout}
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 flex items-center justify-center transition-colors shrink-0"
+            className="w-7 h-7 rounded-md border border-stone-200 bg-white hover:bg-stone-100 text-stone-400 hover:text-stone-700 flex items-center justify-center transition-colors shrink-0"
             title="Sign Out"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3.5 h-3.5 stroke-[1.6]" />
           </button>
         </div>
       </div>

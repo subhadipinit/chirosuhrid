@@ -119,52 +119,52 @@ export const ReportsTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Annual Reports & Audits</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage public downloadable impact reports, audited balance sheets, and 80G tax exemptions.
+          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Annual Filings & Audits</h1>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Public downloadable impact reports, audited balance sheets, and 80G filings
           </p>
         </div>
 
         <Button
           onClick={handleOpenAddModal}
-          className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs gap-2 shrink-0"
+          className="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs shadow-2xs gap-1.5 shrink-0"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5 stroke-[1.8]" />
           <span>Upload Report</span>
         </Button>
       </div>
 
       {/* Reports Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {reports.map((report) => (
           <div
             key={report.id}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all flex flex-col justify-between"
+            className="rounded-lg border border-stone-200/80 bg-white p-4 shadow-2xs hover:border-stone-300 transition-colors flex flex-col justify-between"
           >
             <div>
               {/* Category & Year Tag */}
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-stone-50 text-stone-700 border border-stone-200/80">
                   {report.category}
                 </span>
-                <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-xs text-stone-500 font-mono flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
                   {report.year}
                 </span>
               </div>
 
               {/* Title & Description */}
-              <div className="space-y-2 mb-4">
-                <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 mb-3">
-                  <FileText className="w-5 h-5" />
+              <div className="space-y-1.5 mb-3">
+                <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-700 mb-2">
+                  <FileText className="w-4 h-4 stroke-[1.6]" />
                 </div>
-                <h3 className="text-base font-semibold text-slate-900 leading-snug">
+                <h3 className="text-sm font-semibold text-stone-900 leading-snug">
                   {report.title}
                 </h3>
                 {report.description && (
-                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-stone-600 line-clamp-3 leading-relaxed">
                     {report.description}
                   </p>
                 )}
@@ -172,8 +172,8 @@ export const ReportsTab: React.FC = () => {
             </div>
 
             {/* Bottom File Actions */}
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-mono">
+            <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
+              <span className="text-[11px] text-stone-400 font-mono">
                 {report.fileSize || "PDF"}
               </span>
 
@@ -183,27 +183,27 @@ export const ReportsTab: React.FC = () => {
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition-colors"
+                  className="inline-flex items-center gap-1 h-7.5 px-2.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs transition-colors"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3 h-3 stroke-[1.6]" />
                   Download
                 </a>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => handleOpenEditModal(report)}
-                  className="h-8 px-2.5 rounded-lg border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700"
+                  className="h-7.5 px-2 rounded-md border-stone-200 bg-white hover:bg-stone-50 text-xs font-medium text-stone-700 shadow-none"
                   title="Edit details"
                 >
-                  <Edit2 className="w-3 h-3" />
+                  <Edit2 className="w-3 h-3 stroke-[1.6]" />
                 </Button>
                 <button
                   type="button"
                   onClick={() => handleDelete(report.id, report.title)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                  className="w-7.5 h-7.5 rounded-md flex items-center justify-center text-stone-400 hover:text-rose-700 hover:bg-rose-50 transition-colors"
                   title="Delete Report"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 stroke-[1.6]" />
                 </button>
               </div>
             </div>
@@ -213,45 +213,45 @@ export const ReportsTab: React.FC = () => {
 
       {/* Upload / Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg bg-white border border-slate-200 text-slate-900 rounded-2xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg bg-white border border-stone-200/80 text-stone-900 rounded-lg shadow-lg p-5 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-lg font-semibold text-slate-900">
+            <DialogTitle className="text-base font-semibold text-stone-900">
               {editingReport ? "Edit Document Details" : "Upload Compliance Report"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4 pt-2">
             <div>
-              <Label className="text-xs font-medium text-slate-700 block mb-1.5">
-                Document Title <span className="text-red-500">*</span>
+              <Label className="text-xs font-medium text-stone-700 block mb-1.5">
+                Document Title <span className="text-rose-600">*</span>
               </Label>
               <Input
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Annual Activity Report 2023-24"
-                className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Financial Year</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Financial Year</Label>
                 <Input
                   required
                   value={year}
                   onChange={(e) => setYear(e.target.value)}
                   placeholder="2023-2024"
-                  className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                  className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-medium text-slate-700 block mb-1.5">Category</Label>
+                <Label className="text-xs font-medium text-stone-700 block mb-1.5">Category</Label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as TransparencyReport["category"])}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full h-8.5 px-2.5 rounded-md border border-stone-200 bg-white text-xs text-stone-900 focus:outline-none focus:border-stone-400"
                 >
                   <option value="Annual Impact">Annual Impact</option>
                   <option value="Financial Audit">Financial Audit</option>
@@ -262,9 +262,9 @@ export const ReportsTab: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <Label className="text-xs font-medium text-slate-700">Document URL / File</Label>
-                <label className="text-xs font-medium text-emerald-600 hover:text-emerald-700 cursor-pointer flex items-center gap-1">
-                  <UploadCloud className="w-3.5 h-3.5" />
+                <Label className="text-xs font-medium text-stone-700">Document URL / File</Label>
+                <label className="text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer flex items-center gap-1">
+                  <UploadCloud className="w-3.5 h-3.5 stroke-[1.6]" />
                   {isUploading ? "Uploading..." : "Upload file (PDF/XLS)"}
                   <input
                     type="file"
@@ -280,45 +280,45 @@ export const ReportsTab: React.FC = () => {
                 value={fileUrl}
                 onChange={(e) => setFileUrl(e.target.value)}
                 placeholder="/suhrid-impact-report.xlsx or https://..."
-                className="h-10 px-3 rounded-lg border-slate-300 text-sm font-mono text-xs focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="h-8.5 px-3 rounded-md border-stone-200 text-xs font-mono focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-slate-700 block mb-1.5">File Size Display</Label>
+              <Label className="text-xs font-medium text-stone-700 block mb-1.5">File Size Display</Label>
               <Input
                 value={fileSize}
                 onChange={(e) => setFileSize(e.target.value)}
                 placeholder="e.g. 1.2 MB"
-                className="h-10 px-3 rounded-lg border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="h-8.5 px-3 rounded-md border-stone-200 text-xs focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-slate-700 block mb-1.5">Description (Optional)</Label>
+              <Label className="text-xs font-medium text-stone-700 block mb-1.5">Description (Optional)</Label>
               <Textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief summary of audited disclosures or auditor sign-off..."
-                className="rounded-lg border-slate-300 text-sm p-3 focus:border-emerald-500 focus:ring-emerald-500/20"
+                className="rounded-md border-stone-200 text-xs p-2.5 focus:border-stone-400 focus:ring-0 text-stone-900 bg-white placeholder:text-stone-400"
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-slate-200 gap-2 sm:gap-0">
+            <DialogFooter className="pt-3 border-t border-stone-100 gap-2 sm:gap-0">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsModalOpen(false)}
-                className="h-9 px-4 rounded-lg text-sm border-slate-200 text-slate-700 hover:bg-slate-100"
+                className="h-8 px-3 rounded-md border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 shadow-none"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium gap-1.5"
+                className="h-8 px-3.5 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium gap-1.5 shadow-2xs"
               >
-                <Check className="w-4 h-4" />
+                <Check className="w-3.5 h-3.5 stroke-[1.8]" />
                 {editingReport ? "Save Changes" : "Save Report"}
               </Button>
             </DialogFooter>

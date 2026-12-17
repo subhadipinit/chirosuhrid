@@ -83,42 +83,42 @@ export const CloudSyncTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Database & Cloud Sync</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage PostgreSQL database synchronization, manual JSON backups, and local state restore.
+          <h1 className="text-xl font-semibold tracking-tight text-stone-900">Database & Cloud Synchronization</h1>
+          <p className="text-xs text-stone-500 mt-0.5">
+            PostgreSQL cloud sync, manual JSON snapshots, and offline database continuity
           </p>
         </div>
       </div>
 
       {/* Cloud Status Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+      <div className="rounded-lg border border-stone-200/80 bg-white p-5 shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                isCloud ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+              className={`w-9 h-9 rounded-md flex items-center justify-center ${
+                isCloud ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"
               }`}
             >
-              {isCloud ? <Cloud className="w-5 h-5" /> : <Database className="w-5 h-5" />}
+              {isCloud ? <Cloud className="w-4 h-4 stroke-[1.6]" /> : <Database className="w-4 h-4 stroke-[1.6]" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-xs font-semibold text-stone-900">
                   {isCloud ? "Supabase Cloud Connected" : "Local Browser Storage Active"}
                 </h3>
                 <span
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
-                    isCloud ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                  className={`px-2 py-0.5 rounded text-[11px] font-mono border ${
+                    isCloud ? "bg-emerald-50 text-emerald-900 border-emerald-200" : "bg-amber-50 text-amber-900 border-amber-200"
                   }`}
                 >
                   {isCloud ? "Live PostgreSQL" : "Offline / Local"}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-stone-500 mt-0.5">
                 {isCloud
-                  ? "All CMS updates sync automatically with your remote database & media bucket."
+                  ? "All CMS updates sync automatically with remote PostgreSQL and the suhrid-media bucket."
                   : "Changes persist in browser local storage. Connect Supabase to sync cloud-wide."}
               </p>
             </div>
@@ -127,45 +127,45 @@ export const CloudSyncTab: React.FC = () => {
           <Button
             onClick={() => syncWithCloud()}
             disabled={isSyncing}
-            className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs gap-2 shrink-0"
+            className="h-8 px-3 rounded-md bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs shadow-2xs gap-1.5 shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 stroke-[1.6] ${isSyncing ? "animate-spin" : ""}`} />
             <span>{isSyncing ? "Syncing..." : "Sync Database Now"}</span>
           </Button>
         </div>
       </div>
 
       {/* Backup and Restore Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Export JSON */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
-          <div className="space-y-2 mb-4">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-              <Download className="w-4 h-4" />
+        <div className="rounded-lg border border-stone-200/80 bg-white p-4 shadow-2xs flex flex-col justify-between">
+          <div className="space-y-1.5 mb-3.5">
+            <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 text-stone-700 flex items-center justify-center">
+              <Download className="w-4 h-4 stroke-[1.6]" />
             </div>
-            <h4 className="text-sm font-semibold text-slate-900">Export JSON Backup</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <h4 className="text-xs font-semibold text-stone-900">Export JSON Backup</h4>
+            <p className="text-xs text-stone-500 leading-relaxed">
               Download a complete snapshot of all stories, centers, events, team members, and settings.
             </p>
           </div>
           <Button
             onClick={handleExport}
             variant="outline"
-            className="w-full h-9 rounded-lg border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 gap-1.5"
+            className="w-full h-8 rounded-md border-stone-200 hover:bg-stone-50 text-xs font-medium text-stone-700 gap-1.5 shadow-none"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 text-stone-400 stroke-[1.6]" />
             Download Snapshot
           </Button>
         </div>
 
         {/* Import JSON */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
-          <div className="space-y-2 mb-4">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-              <Upload className="w-4 h-4" />
+        <div className="rounded-lg border border-stone-200/80 bg-white p-4 shadow-2xs flex flex-col justify-between">
+          <div className="space-y-1.5 mb-3.5">
+            <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 text-stone-700 flex items-center justify-center">
+              <Upload className="w-4 h-4 stroke-[1.6]" />
             </div>
-            <h4 className="text-sm font-semibold text-slate-900">Restore from File</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <h4 className="text-xs font-semibold text-stone-900">Restore from File</h4>
+            <p className="text-xs text-stone-500 leading-relaxed">
               Upload a previously downloaded JSON snapshot to replace current CMS data.
             </p>
           </div>

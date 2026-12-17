@@ -80,7 +80,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-slate-50 text-slate-800 flex flex-col md:flex-row antialiased">
+    <div className="h-screen w-full overflow-hidden bg-[#fafaf9] text-stone-900 flex flex-col md:flex-row antialiased">
       {/* Desktop Sidebar - Static Fixed on Left */}
       <div className="hidden md:flex h-full shrink-0">
         <AdminSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
@@ -90,16 +90,16 @@ const AdminDashboard: React.FC = () => {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full bg-white flex flex-col shadow-2xl">
-            <div className="absolute top-4 right-4 z-30">
+          <div className="relative z-10 w-64 max-w-[85vw] h-full bg-white flex flex-col shadow-xl border-r border-stone-200">
+            <div className="absolute top-3.5 right-3.5 z-30">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-slate-400 hover:text-slate-700 h-8 w-8 p-0 rounded-lg hover:bg-slate-100"
+                className="text-stone-400 hover:text-stone-700 h-8 w-8 p-0 rounded-md hover:bg-stone-100"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -110,24 +110,24 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <div ref={mainContentRef} className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto bg-slate-50">
+      <div ref={mainContentRef} className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto bg-[#fafaf9]">
         {/* Mobile Header trigger */}
-        <div className="md:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-slate-200 shrink-0 sticky top-0 z-30">
+        <div className="md:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-stone-200 shrink-0 sticky top-0 z-30">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setMobileMenuOpen(true)}
-            className="text-slate-700 p-1 h-9 w-9 rounded-lg"
+            className="text-stone-700 p-1 h-8 w-8 rounded-md hover:bg-stone-100"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </Button>
-          <span className="text-sm font-bold text-slate-900">SUHRID Admin</span>
-          <div className="w-9" />
+          <span className="text-xs font-semibold tracking-tight text-stone-900">SUHRID Admin</span>
+          <div className="w-8" />
         </div>
 
         <AdminHeader activeTabTitle={getTabTitle(activeTab)} />
 
-        <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
           {activeTab === "dashboard" && <DashboardOverviewTab onNavigateTab={handleSelectTab} />}
           {activeTab === "hero" && <HomepageHeroTab />}
           {activeTab === "stories" && <StoriesTab />}
