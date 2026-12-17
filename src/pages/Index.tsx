@@ -6,9 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
   TrendingUp,
-  Heart,
-  Users,
-  Briefcase,
   Calendar,
   MapPin,
   Sparkles,
@@ -22,21 +19,16 @@ import {
 import { HeroSection } from "@/components/sections/HeroSection";
 import { StatsSection } from "@/components/sections/StatsSection";
 import { ProgramGrid } from "@/components/sections/ProgramGrid";
+import { resolveIcon } from "@/lib/icons";
 import { useCMS } from "@/context/CMSContext";
-
-const iconMap: Record<string, typeof TrendingUp> = {
-  TrendingUp,
-  Heart,
-  Users,
-  Briefcase,
-};
 
 const Index: React.FC = () => {
   const { programs, impactStats, stories, homepageHero, events, centers } = useCMS();
 
   // Convert dynamic impact stats to format expected by StatsSection
   const formattedStats = impactStats.map((st) => ({
-    icon: iconMap[st.iconName] || TrendingUp,
+    icon: resolveIcon(undefined, st.iconName, TrendingUp),
+    iconName: st.iconName,
     value: st.value,
     label: st.label,
   }));

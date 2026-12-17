@@ -5,7 +5,7 @@ import { galleryImages as initialGallery, GalleryImage } from "@/data/gallery";
 import { allPrograms as initialPrograms, Program } from "@/data/programs";
 import { impactStatsData as initialImpactStats } from "@/data/impact-stats";
 import { indexHeroSlides as initialHeroSlides } from "@/data/hero-slides";
-import { centersData as initialCenters, Center } from "@/data/centers";
+import { centersData as initialCenters, Center, hydrateCenters, serializeCenters } from "@/data/centers";
 import { toast } from "sonner";
 
 export interface DynamicImpactStat {
@@ -423,7 +423,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (parsed.siteSettings) setSiteSettings({ ...defaultSettings, ...parsed.siteSettings });
         if (Array.isArray(parsed.inquiries)) setInquiries(parsed.inquiries);
 
-        if (Array.isArray(parsed.centers)) setCenters(parsed.centers);
+        if (Array.isArray(parsed.centers)) setCenters(hydrateCenters(parsed.centers));
         if (Array.isArray(parsed.teamMembers)) setTeamMembers(parsed.teamMembers);
         if (Array.isArray(parsed.reports)) setReports(parsed.reports);
         if (Array.isArray(parsed.events)) setEvents(parsed.events);
@@ -473,7 +473,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         homepageHero: overrides?.homepageHero ?? homepageHero,
         siteSettings: overrides?.siteSettings ?? siteSettings,
         inquiries: overrides?.inquiries ?? inquiries,
-        centers: overrides?.centers ?? centers,
+        centers: serializeCenters(overrides?.centers ?? centers),
         teamMembers: overrides?.teamMembers ?? teamMembers,
         reports: overrides?.reports ?? reports,
         events: overrides?.events ?? events,
@@ -491,6 +491,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       // 3.1 Fetch Site Settings & Homepage Hero first (contains deleted story tracking)
       let remoteDeletedStories: string[] = deletedStoryIds;
+      let hasCmsCentersSetting = false;
       const { data: dbSettings } = await supabase.from("site_settings").select("*");
       if (dbSettings && dbSettings.length > 0) {
         const mergedSettings = { ...defaultSettings };
@@ -518,7 +519,8 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } else if (item.key === "homepage_hero" && item.value) {
             setHomepageHero(item.value);
           } else if (item.key === "cms_centers" && Array.isArray(item.value)) {
-            setCenters(item.value);
+            hasCmsCentersSetting = true;
+            setCenters(hydrateCenters(item.value));
           } else if (item.key === "cms_team" && Array.isArray(item.value)) {
             setTeamMembers(item.value);
           } else if (item.key === "cms_reports" && Array.isArray(item.value)) {
@@ -563,7 +565,14 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // 3.5 Fetch Impact Stats
       const { data: dbStats } = await supabase.from("impact_stats").select("*").order("order_index", { ascending: true });
       if (dbStats && dbStats.length > 0) {
-        setImpactStats(dbStats);
+        setImpactStats(
+          dbStats.map((st: Record<string, unknown>) => ({
+            id: String(st.id),
+            value: String(st.value),
+            label: String(st.label),
+            iconName: String(st.iconName || st.icon_name || "TrendingUp"),
+          }))
+        );
       }
 
       // 3.6 Fetch Testimonials
@@ -596,14 +605,16 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
       }
 
-      // Fetch Centers from table if present
-      try {
-        const { data: dbCenters } = await supabase.from("centers").select("*");
-        if (dbCenters && dbCenters.length > 0) {
-          setCenters(dbCenters);
+      // Fetch Centers from table if present (only when cms_centers setting is absent)
+      if (!hasCmsCentersSetting) {
+        try {
+          const { data: dbCenters } = await supabase.from("centers").select("*");
+          if (dbCenters && dbCenters.length > 0) {
+            setCenters(hydrateCenters(dbCenters));
+          }
+        } catch {
+          // Fallback silently
         }
-      } catch {
-        // Fallback silently
       }
 
       // Fetch Team from table if present
@@ -1148,14 +1159,16 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // ================= CENTERS CRUD =================
   const addCenter = async (newCenter: Center) => {
-    const updated = [...centers, newCenter];
+    const [hydratedCenter] = hydrateCenters([newCenter]);
+    const updated = [...centers, hydratedCenter];
+    const serialized = serializeCenters(updated);
     setCenters(updated);
     saveToLocalCache({ centers: updated });
 
     if (isCloudConnected && supabase) {
       try {
-        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: updated }]);
-        await supabase.from("centers").insert([newCenter]);
+        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
+        await supabase.from("centers").insert([serializeCenters([hydratedCenter])[0]]);
       } catch (err) {
         console.warn("Supabase centers sync notice:", err);
       }
@@ -1164,14 +1177,18 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateCenter = async (id: string, updatedFields: Partial<Center>) => {
-    const updated = centers.map((c) => (c.id === id ? { ...c, ...updatedFields } : c));
+    const updated = hydrateCenters(
+      centers.map((c) => (c.id === id ? { ...c, ...updatedFields } : c))
+    );
+    const serialized = serializeCenters(updated);
     setCenters(updated);
     saveToLocalCache({ centers: updated });
 
     if (isCloudConnected && supabase) {
       try {
-        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: updated }]);
-        await supabase.from("centers").update(updatedFields).eq("id", id);
+        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
+        const updatedRecord = serialized.find((c) => c.id === id);
+        await supabase.from("centers").update(updatedRecord || updatedFields).eq("id", id);
       } catch (err) {
         console.warn("Supabase centers sync notice:", err);
       }
@@ -1181,12 +1198,13 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCenter = async (id: string) => {
     const updated = centers.filter((c) => c.id !== id);
+    const serialized = serializeCenters(updated);
     setCenters(updated);
     saveToLocalCache({ centers: updated });
 
     if (isCloudConnected && supabase) {
       try {
-        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: updated }]);
+        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
         await supabase.from("centers").delete().eq("id", id);
       } catch (err) {
         console.warn("Supabase centers sync notice:", err);
@@ -1399,7 +1417,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       homepageHero,
       siteSettings,
       inquiries,
-      centers,
+      centers: serializeCenters(centers),
       teamMembers,
       reports,
       events,
@@ -1420,12 +1438,13 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data.homepageHero) setHomepageHero(data.homepageHero);
       if (data.siteSettings) setSiteSettings(data.siteSettings);
       if (data.inquiries) setInquiries(data.inquiries);
-      if (data.centers) setCenters(data.centers);
+      const hydratedCenters = Array.isArray(data.centers) ? hydrateCenters(data.centers) : undefined;
+      if (hydratedCenters) setCenters(hydratedCenters);
       if (data.teamMembers) setTeamMembers(data.teamMembers);
       if (data.reports) setReports(data.reports);
       if (data.events) setEvents(data.events);
 
-      saveToLocalCache(data);
+      saveToLocalCache(hydratedCenters ? { ...data, centers: hydratedCenters } : data);
       toast.success("CMS data imported successfully!");
       return true;
     } catch (err) {

@@ -1,7 +1,23 @@
 import { MapPin, Users, BookOpen, Heart, Stethoscope, Brain, Clock, GraduationCap, Utensils, Briefcase, Target, Laptop, TrendingUp, Activity, LucideIcon } from "lucide-react";
+import { getIconName, isValidIconComponent, resolveIcon } from "@/lib/icons";
 import narsaImage from "@/assets/nasra.jpeg";
 import gamaImage from "@/assets/gama.jpeg";
 import midnaporeImage from "@/assets/team.jpeg";
+
+export interface CenterProgram {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  iconName?: string;
+  timing: string;
+}
+
+export interface CenterStat {
+  label: string;
+  value: string;
+  icon: LucideIcon;
+  iconName?: string;
+}
 
 export interface Center {
   id: string;
@@ -10,17 +26,8 @@ export interface Center {
   description: string;
   longDescription: string[];
   beneficiaries: string;
-  programs: {
-    title: string;
-    description: string;
-    icon: LucideIcon;
-    timing: string;
-  }[];
-  stats: {
-    label: string;
-    value: string;
-    icon: LucideIcon;
-  }[];
+  programs: CenterProgram[];
+  stats: CenterStat[];
   gallery: {
     src: string;
     caption: string;
@@ -242,3 +249,139 @@ export const centersData: Center[] = [
     }
   }
 ];
+
+function findFallbackCenter(
+  raw: Partial<Center> & Record<string, unknown>,
+  fallbackCenters: Center[]
+): Center | undefined {
+  const rawId = typeof raw.id === "string" ? raw.id.toLowerCase() : "";
+  if (!rawId) return undefined;
+  const isNarsaAlias = rawId === "nasra" || rawId === "narsa";
+  return fallbackCenters.find((c) => {
+    const cid = c.id.toLowerCase();
+    return cid === rawId || (isNarsaAlias && (cid === "nasra" || cid === "narsa"));
+  });
+}
+
+/** Normalizes a center record loaded from cache or database so all icons and nested fields are valid. */
+export function hydrateCenter(
+  raw: Partial<Center> & Record<string, unknown>,
+  fallbackCenters: Center[] = centersData
+): Center {
+  const fallback = findFallbackCenter(raw, fallbackCenters);
+  const rawDistrict = typeof raw.district === "string" ? raw.district : "";
+  const rawAddress = typeof raw.address === "string" ? raw.address : "";
+  const rawPhone = typeof raw.contact_number === "string" ? raw.contact_number : "";
+
+  const location = raw.location || rawDistrict || fallback?.location || "";
+  const description = raw.description || fallback?.description || "";
+  const longDescription =
+    Array.isArray(raw.longDescription) && raw.longDescription.length > 0
+      ? raw.longDescription
+      : fallback?.longDescription ?? (description ? [description] : []);
+
+  const rawStats =
+    Array.isArray(raw.stats) && raw.stats.length > 0
+      ? raw.stats
+      : fallback?.stats ?? [];
+  const stats: CenterStat[] = rawStats.map((stat, idx) => {
+    const fbStat =
+      fallback?.stats.find(
+        (s) => s.label.toLowerCase() === String(stat.label || "").toLowerCase()
+      ) ?? fallback?.stats[idx];
+    const icon = resolveIcon(
+      stat.icon,
+      stat.iconName,
+      fbStat?.icon ?? Users
+    );
+    const iconName = stat.iconName || getIconName(icon) || fbStat?.iconName;
+    return {
+      label: stat.label || fbStat?.label || "",
+      value: stat.value || fbStat?.value || "",
+      icon,
+      iconName,
+    };
+  });
+
+  const rawPrograms =
+    Array.isArray(raw.programs) && raw.programs.length > 0
+      ? raw.programs
+      : fallback?.programs ?? [];
+  const programs: CenterProgram[] = rawPrograms.map((prog, idx) => {
+    const fbProg =
+      fallback?.programs.find(
+        (p) => p.title.toLowerCase() === String(prog.title || "").toLowerCase()
+      ) ?? fallback?.programs[idx];
+    const icon = resolveIcon(
+      prog.icon,
+      prog.iconName,
+      fbProg?.icon ?? BookOpen
+    );
+    const iconName = prog.iconName || getIconName(icon) || fbProg?.iconName;
+    return {
+      title: prog.title || fbProg?.title || "",
+      description: prog.description || fbProg?.description || "",
+      timing: prog.timing || fbProg?.timing || "",
+      icon,
+      iconName,
+    };
+  });
+
+  const rawContact = raw.contact || fallback?.contact;
+  const contact = {
+    address: rawContact?.address || rawAddress || fallback?.contact.address || location,
+    phone: rawContact?.phone || rawPhone || fallback?.contact.phone || "",
+    email: rawContact?.email || fallback?.contact.email || "",
+    hours:
+      Array.isArray(rawContact?.hours) && rawContact.hours.length > 0
+        ? rawContact.hours
+        : fallback?.contact.hours ?? [],
+    ...(rawContact?.mapUrl ? { mapUrl: rawContact.mapUrl } : {}),
+  };
+
+  return {
+    id: String(raw.id || fallback?.id || `center-${Date.now()}`),
+    name: raw.name || fallback?.name || "",
+    location,
+    description,
+    longDescription,
+    beneficiaries: raw.beneficiaries || fallback?.beneficiaries || "",
+    programs,
+    stats,
+    gallery: Array.isArray(raw.gallery) ? raw.gallery : fallback?.gallery ?? [],
+    contact,
+    image: raw.image || fallback?.image || "",
+    route: raw.route || fallback?.route || "/centers",
+    ...(raw.successStory || fallback?.successStory
+      ? { successStory: raw.successStory || fallback?.successStory }
+      : {}),
+  };
+}
+
+/** Hydrates an array of center records loaded from JSON storage or Supabase. */
+export function hydrateCenters(
+  rawCenters: unknown[],
+  fallbackCenters: Center[] = centersData
+): Center[] {
+  return rawCenters
+    .filter((item): item is Partial<Center> & Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => hydrateCenter(item, fallbackCenters));
+}
+
+/** Strips non-JSON-serializable icon components before persisting centers to storage or Supabase. */
+export function serializeCenters(centers: Center[]) {
+  return centers.map((center) => {
+    const hydrated = hydrateCenter(center);
+    return {
+      ...hydrated,
+      programs: hydrated.programs.map(({ icon, iconName, ...rest }) => ({
+        ...rest,
+        iconName: iconName || (isValidIconComponent(icon) ? getIconName(icon) : undefined) || "BookOpen",
+      })),
+      stats: hydrated.stats.map(({ icon, iconName, ...rest }) => ({
+        ...rest,
+        iconName: iconName || (isValidIconComponent(icon) ? getIconName(icon) : undefined) || "Users",
+      })),
+    };
+  });
+}

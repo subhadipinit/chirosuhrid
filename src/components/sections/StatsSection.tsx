@@ -1,5 +1,7 @@
 import { ImpactStat } from "@/data/impact-stats";
 import { CounterDisplay } from "@/components/CounterDisplay";
+import { resolveIcon } from "@/lib/icons";
+import { TrendingUp } from "lucide-react";
 
 interface StatsSectionProps {
   eyebrow?: string;
@@ -41,7 +43,10 @@ export const StatsSection = ({
 
         <div className="grid gap-16 md:gap-24 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat, index) => {
-            const Icon = stat.icon;
+            const Icon =
+              stat.icon !== undefined || stat.iconName
+                ? resolveIcon(stat.icon, stat.iconName, TrendingUp)
+                : null;
             return (
               <div key={index} className="flex flex-col items-center text-center group">
                 <div className="relative mb-10 flex h-48 w-48 items-center justify-center">

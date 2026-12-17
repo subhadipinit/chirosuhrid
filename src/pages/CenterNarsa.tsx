@@ -1,7 +1,8 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { MapPin, Phone, Mail, Clock, ArrowRight, Sparkles } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, ArrowRight, BookOpen } from "lucide-react";
+import { resolveIcon } from "@/lib/icons";
 import { Link } from "react-router-dom";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { StatsSection } from "@/components/sections/StatsSection";
@@ -68,8 +69,8 @@ const CenterNarsa = () => {
             </div>
 
             <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
-              {center.programs.map((program, idx) => {
-                const Icon = program.icon;
+              {(center.programs || []).map((program, idx) => {
+                const Icon = resolveIcon(program.icon, program.iconName, BookOpen);
                 return (
                   <div key={idx} className="bg-white p-10 rounded-huge border border-secondary/5 group hover:shadow-2xl transition-all duration-700">
                     <div className="flex items-start gap-6">

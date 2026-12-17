@@ -132,12 +132,13 @@ export const CentersTab: React.FC = () => {
             title: "SUGYAN Coaching",
             description: "Free study coaching and academic mentorship.",
             icon: BookOpen,
+            iconName: "BookOpen",
             timing: "Mon - Sat | 4 PM - 7 PM",
           },
         ],
         stats: [
-          { label: "Direct Beneficiaries", value: beneficiaries.trim() || "100+", icon: Users },
-          { label: "Mentors Active", value: "8+", icon: Target },
+          { label: "Direct Beneficiaries", value: beneficiaries.trim() || "100+", icon: Users, iconName: "Users" },
+          { label: "Mentors Active", value: "8+", icon: Target, iconName: "Target" },
         ],
         gallery: [
           {

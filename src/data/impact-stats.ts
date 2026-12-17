@@ -2,7 +2,8 @@ import { TrendingUp, Heart, Users, Briefcase } from "lucide-react";
 import { LucideIcon } from "lucide-react";
 
 export interface ImpactStat {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  iconName?: string;
   value: string;
   label: string;
 }
