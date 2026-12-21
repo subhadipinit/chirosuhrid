@@ -149,4 +149,87 @@ main {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  .suhrid-seal-stroke {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: suhrid-draw-stroke 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .suhrid-seal-fill {
+    opacity: 0;
+    animation: suhrid-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .suhrid-wordmark-enter {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    animation: suhrid-fade-rise 360ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards;
+  }
+
+  .suhrid-progress-enter {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+    animation: suhrid-fade-rise 340ms cubic-bezier(0.22, 1, 0.36, 1) 160ms forwards;
+  }
+
+  .suhrid-route-loader-enter {
+    opacity: 0;
+    animation: suhrid-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+  }
+
+  .suhrid-route-wave {
+    transform: translate3d(-100%, 0, 0);
+    animation: suhrid-track-sweep 1100ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
+
+@keyframes suhrid-draw-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes suhrid-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes suhrid-fade-rise {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes suhrid-track-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suhrid-seal-stroke {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .suhrid-seal-fill,
+  .suhrid-wordmark-enter,
+  .suhrid-progress-enter,
+  .suhrid-route-loader-enter {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .suhrid-route-wave {
+    transform: translate3d(0, 0, 0);
+    animation: none;
+  }
 }

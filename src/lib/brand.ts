@@ -23,3 +23,23 @@ export function resolveCustomLogoOverride(siteLogo?: string | null): string {
   }
   return safe;
 }
+
+/**
+ * Splits a multi-word brand display name into primary title and secondary subtitle.
+ */
+export function splitBrandWordmark(
+  displayName: string,
+  explicitSubtitle?: string
+): { primary: string; secondary: string } {
+  if (explicitSubtitle !== undefined) {
+    return { primary: displayName, secondary: explicitSubtitle };
+  }
+  const parts = displayName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return {
+      primary: parts.slice(0, -1).join(" "),
+      secondary: parts[parts.length - 1],
+    };
+  }
+  return { primary: displayName || "Chirosuhrid", secondary: "Foundation" };
+}

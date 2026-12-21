@@ -9,6 +9,41 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" id="dynamic-favicon" />
     <link rel="apple-touch-icon" href="/logo.png" />
     <link rel="preload" as="image" href="/header-logo.svg" />
+    <script src="%BASE_URL%preloader-boot.js"></script>
+    <style>
+      #suhrid-boot-loader {
+        display: none;
+      }
+      html.suhrid-preloading,
+      html.suhrid-preloader-lock {
+        overflow: hidden;
+      }
+      html.suhrid-preloading body {
+        background-color: #F7F4EE;
+      }
+      html.suhrid-preloading #suhrid-boot-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #F7F4EE;
+        padding: 24px;
+      }
+      .suhrid-boot-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .suhrid-boot-seal {
+        width: 80px;
+        height: 80px;
+      }
+      .suhrid-boot-reserve {
+        height: 122px;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;500;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
@@ -24,6 +59,16 @@
   </head>
 
   <body>
+    <div id="suhrid-boot-loader" aria-hidden="true">
+      <div class="suhrid-boot-stage">
+        <div class="suhrid-boot-seal">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="45.5" fill="#FFFFFF" stroke="#F28C18" stroke-opacity="0.24" stroke-width="4" />
+          </svg>
+        </div>
+        <div class="suhrid-boot-reserve"></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
