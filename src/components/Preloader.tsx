@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useCMS } from "@/context/CMSContext";
-import { safeAssetUrl } from "@/lib/sanitize";
+import { BrandLogoMark } from "@/components/BrandLogo";
+import { resolveBrandDisplayName, resolveCustomLogoOverride } from "@/lib/brand";
 
 const PRELOADER_SESSION_KEY = "suhrid_preloader_seen";
 
@@ -16,9 +17,8 @@ export const Preloader: React.FC = () => {
     }
   });
 
-  const logoSrc =
-    safeAssetUrl(siteSettings.siteLogo, { allowImageDataUrl: true, fallback: "/logo.png" }) ||
-    "/logo.png";
+  const customLogoSrc = resolveCustomLogoOverride(siteSettings.siteLogo);
+  const brandName = resolveBrandDisplayName(siteSettings.siteName);
 
   useEffect(() => {
     if (isDone) return;
@@ -79,11 +79,15 @@ export const Preloader: React.FC = () => {
         isExiting ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      <img
-        src={logoSrc}
-        alt={siteSettings.siteName || "SUHRID"}
-        className="w-16 h-16 object-contain"
-      />
+      {customLogoSrc ? (
+        <img
+          src={customLogoSrc}
+          alt={brandName}
+          className="w-16 h-16 object-contain"
+        />
+      ) : (
+        <BrandLogoMark className="w-16 h-16" />
+      )}
       <div className="mt-4 w-20 h-[2px] rounded-full bg-slate-100 overflow-hidden">
         <div
           className="h-full bg-primary rounded-full transition-[width] duration-150 ease-out"

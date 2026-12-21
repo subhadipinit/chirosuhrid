@@ -21,7 +21,18 @@ import { StatsSection } from "@/components/sections/StatsSection";
 import { ProgramGrid } from "@/components/sections/ProgramGrid";
 import { resolveIcon } from "@/lib/icons";
 import { useCMS } from "@/context/CMSContext";
-import { safeHref, sanitizeTel } from "@/lib/sanitize";
+import { safeAssetUrl, safeHref, sanitizeTel } from "@/lib/sanitize";
+import sugyanHero from "@/assets/sugyan-hero.png";
+
+const normalizeCtaShortText = (value: string): string => {
+  const cleaned = value.trim().replace(/\.+$/, "");
+  if (!cleaned) return "";
+  if (cleaned === cleaned.toUpperCase() && /[A-Z]/.test(cleaned)) {
+    const lower = cleaned.toLowerCase();
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }
+  return cleaned;
+};
 
 const Index: React.FC = () => {
   const { programs, impactStats, stories, homepageHero, events, centers, siteContent } = useCMS();
@@ -39,6 +50,20 @@ const Index: React.FC = () => {
   const displayStories = featuredStories.length > 0 ? featuredStories.slice(0, 3) : stories.slice(0, 3);
   const upcomingEvents = (events || []).filter((e) => e.status === "active" || e.status === "upcoming").slice(0, 3);
   const displayCenters = (centers || []).slice(0, 3);
+
+  const ctaEyebrow = normalizeCtaShortText(h.ctaEyebrow);
+  const ctaTitle = normalizeCtaShortText(h.ctaTitle);
+  const rawCtaHighlight = normalizeCtaShortText(h.ctaHighlightWord);
+  const ctaHighlightWord = rawCtaHighlight === "Life Today" ? "life today" : rawCtaHighlight;
+  const rawCtaPrimary = normalizeCtaShortText(h.ctaPrimaryText);
+  const ctaPrimaryText = rawCtaPrimary === "Donate Directly" ? "Donate directly" : rawCtaPrimary;
+  const rawCtaSecondary = normalizeCtaShortText(h.ctaSecondaryText);
+  const ctaSecondaryText =
+    rawCtaSecondary === "Become a Volunteer" ? "Become a volunteer" : rawCtaSecondary;
+  const ctaImageSrc = safeAssetUrl(h.ctaImage, {
+    allowImageDataUrl: true,
+    fallback: sugyanHero,
+  });
 
   // Dynamic Headline with Emerald Highlighted Word
   const heroTitle = (
@@ -91,11 +116,10 @@ const Index: React.FC = () => {
                 {h.aboutBadges.map((badge, idx) => (
                   <span
                     key={idx}
-                    className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border ${
-                      idx === 1
-                        ? "bg-primary/10 text-primary-dark border-primary/20"
-                        : "bg-secondary/5 text-secondary border-secondary/5"
-                    }`}
+                    className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border ${idx === 1
+                      ? "bg-primary/10 text-primary-dark border-primary/20"
+                      : "bg-secondary/5 text-secondary border-secondary/5"
+                      }`}
                   >
                     {badge}
                   </span>
@@ -361,11 +385,10 @@ const Index: React.FC = () => {
                             {evt.category}
                           </span>
                           <span
-                            className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                              evt.status === "active" || evt.status === "upcoming"
-                                ? "bg-primary text-white shadow-sm"
-                                : "bg-secondary text-white"
-                            }`}
+                            className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider ${evt.status === "active" || evt.status === "upcoming"
+                              ? "bg-primary text-white shadow-sm"
+                              : "bg-secondary text-white"
+                              }`}
                           >
                             {evt.status}
                           </span>
@@ -415,37 +438,101 @@ const Index: React.FC = () => {
         )}
 
         {/* 8. Call to Action (Work With Us) */}
-        <section id="contact" className="bg-secondary py-24 md:py-36 relative overflow-hidden text-white">
-          {/* Subtle Ambient Radial Glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
+        <section
+          id="contact"
+          className="relative overflow-hidden bg-[#F7F4EE] border-t border-[#1F1B16]/[0.08] text-[#1F1B16]"
+        >
+          {/* Desktop/Tablet Right-Edge Masked Field Scene */}
+          <div className="hidden md:block pointer-events-none select-none absolute inset-y-0 right-0 w-[52%] lg:w-[54%] xl:w-[52%] max-w-[860px]">
+            <img
+              src={ctaImageSrc}
+              alt="Two young students sharing a slate and notebook at a rural Bengal learning session"
+              loading="lazy"
+              className="h-full w-full object-cover object-[56%_32%] saturate-[0.92] contrast-[0.98]"
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 22%, #000 54%, #000 100%)",
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 22%, #000 54%, #000 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#F7F4EE] from-10% via-[#F7F4EE]/55 via-40% to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#F7F4EE]/80 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F7F4EE]/70 to-transparent"
+            />
+          </div>
 
-          <div className="container mx-auto px-6 md:px-10 text-center relative z-10">
-            <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.35em] text-primary-light mb-4 block">
-              {h.ctaEyebrow}
-            </span>
-            <h2 className="mb-6 text-5xl md:text-7xl lg:text-8xl font-black text-white uppercase tracking-tightest leading-[0.9]">
-              {h.ctaTitle} <span className="text-primary-light">{h.ctaHighlightWord}</span>
-            </h2>
-            <p className="mb-12 text-lg md:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed font-medium">
-              {h.ctaDescription}
-            </p>
-            <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
-              <Button
-                size="huge"
-                className="px-10 py-7 bg-primary hover:bg-primary-dark text-white rounded-full font-black uppercase tracking-widest text-[12px] shadow-xl shadow-primary/20 transition-all hover:scale-105"
-                asChild
-              >
-                <Link to={safeHref(h.ctaPrimaryHref, { fallback: "/donate" })}>{h.ctaPrimaryText} &rarr;</Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="huge"
-                className="px-10 py-7 border-2 border-white/20 text-white hover:bg-white/10 rounded-full font-black uppercase tracking-widest text-[12px] transition-all"
-                asChild
-              >
-                <Link to={safeHref(h.ctaSecondaryHref, { fallback: "/volunteer" })}>{h.ctaSecondaryText}</Link>
-              </Button>
+          <div className="container mx-auto px-6 md:px-10 py-16 md:py-28 lg:py-32 relative z-10">
+            <div className="md:max-w-[380px] lg:max-w-[500px] xl:max-w-[540px]">
+              {ctaEyebrow && (
+                <div className="mb-4 flex items-center gap-3">
+                  <span aria-hidden="true" className="h-px w-8 bg-[#047857] shrink-0" />
+                  <span className="text-[13px] font-medium leading-4 tracking-[0.01em] text-[#5E554A]">
+                    {ctaEyebrow}
+                  </span>
+                </div>
+              )}
+
+              <h2 className="mb-5 font-poppins text-[36px] sm:text-[44px] lg:text-[56px] font-medium leading-[1.06] tracking-[-0.025em] text-[#1F1B16]">
+                {ctaTitle}
+                {ctaHighlightWord ? ` ${ctaHighlightWord}` : ""}
+              </h2>
+
+              <p className="mb-8 max-w-[34rem] text-[17px] md:text-[18px] leading-[1.6] font-normal text-[#5E554A]">
+                {h.ctaDescription}
+              </p>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <Link
+                  to={safeHref(h.ctaPrimaryHref, { fallback: "/donate" })}
+                  style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#047857] hover:bg-[#065F46] px-6 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(31,27,22,0.08)] transition-[background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#065F46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F4EE]"
+                >
+                  <span>{ctaPrimaryText}</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                    className="h-4 w-4 stroke-[1.5] transition-transform duration-150 group-hover:translate-x-0.5"
+                  />
+                </Link>
+
+                <Link
+                  to={safeHref(h.ctaSecondaryHref, { fallback: "/volunteer" })}
+                  style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  className="inline-flex h-12 items-center justify-center rounded-[10px] border border-[#1F1B16]/[0.14] bg-[#F7F4EE]/90 hover:bg-[#EFE9DF] hover:border-[#1F1B16]/[0.24] px-6 text-[14px] font-medium text-[#1F1B16] transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1B16]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F4EE]"
+                >
+                  {ctaSecondaryText}
+                </Link>
+              </div>
             </div>
+          </div>
+
+          {/* Mobile Field Scene */}
+          <div className="md:hidden relative">
+            <img
+              src={ctaImageSrc}
+              alt="Two young students sharing a slate and notebook at a rural Bengal learning session"
+              loading="lazy"
+              className="w-full aspect-[3/2] object-cover object-[56%_32%] saturate-[0.92] contrast-[0.98]"
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 18%, #000 40%, #000 100%)",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 18%, #000 40%, #000 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#F7F4EE] to-transparent"
+            />
           </div>
         </section>
       </main>

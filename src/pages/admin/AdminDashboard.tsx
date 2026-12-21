@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AdminSidebar, AdminTab } from "./components/AdminSidebar";
 import { AdminHeader } from "./components/AdminHeader";
@@ -24,7 +24,6 @@ const AdminDashboard: React.FC = () => {
   const initialTab = (searchParams.get("tab") as AdminTab) || "dashboard";
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mainContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab") as AdminTab;
@@ -37,11 +36,7 @@ const AdminDashboard: React.FC = () => {
     setActiveTab(tab);
     setSearchParams({ tab });
     setMobileMenuOpen(false);
-    if (mainContentRef.current) {
-      mainContentRef.current.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const getTabTitle = (tab: AdminTab): string => {
@@ -82,9 +77,9 @@ const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-[#F7F9F8] text-secondary flex flex-col md:flex-row antialiased">
+    <div className="min-h-[100dvh] w-full bg-[#F7F9F8] text-secondary flex flex-col md:flex-row antialiased">
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex h-full shrink-0">
+      <div className="hidden md:flex md:sticky md:top-0 md:h-[100dvh] shrink-0">
         <AdminSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
       </div>
 
@@ -112,7 +107,7 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <div ref={mainContentRef} className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto bg-[#F7F9F8]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#F7F9F8]">
         <AdminHeader
           activeTabTitle={getTabTitle(activeTab)}
           onNavigateHome={activeTab !== "dashboard" ? () => handleSelectTab("dashboard") : undefined}

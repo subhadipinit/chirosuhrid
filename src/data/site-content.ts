@@ -53,6 +53,7 @@ export interface SiteContent {
     ctaPrimaryHref: string;
     ctaSecondaryText: string;
     ctaSecondaryHref: string;
+    ctaImage: string;
   };
   about: {
     heroEyebrow: string;
@@ -101,6 +102,7 @@ export interface SiteContent {
     ctaPrimaryHref: string;
     ctaSecondaryText: string;
     ctaSecondaryHref: string;
+    ctaImage: string;
   };
   programsPage: {
     heroEyebrow: string;
@@ -125,6 +127,7 @@ export interface SiteContent {
     ctaPrimaryHref: string;
     ctaSecondaryText: string;
     ctaSecondaryHref: string;
+    ctaImage: string;
   };
   impactPage: {
     hero: PageBannerContent;
@@ -193,6 +196,7 @@ export interface SiteContent {
     ctaPrimaryHref: string;
     ctaSecondaryText: string;
     ctaSecondaryHref: string;
+    ctaImage: string;
   };
   storiesPage: {
     hero: PageBannerContent;
@@ -368,15 +372,16 @@ export const defaultSiteContent: SiteContent = {
     eventsSubtitle:
       "Free general health clinics, eye exams, winter relief distribution, and youth leadership drives.",
     eventsButtonText: "View All Events & Camps",
-    ctaEyebrow: "PARTNER WITH US",
+    ctaEyebrow: "Partner with us",
     ctaTitle: "Empower a",
-    ctaHighlightWord: "Life Today.",
+    ctaHighlightWord: "life today",
     ctaDescription:
       "Every contribution directly fuels daily student coaching, essential medical clinics, and self-reliant livelihood training for rural Bengal families.",
-    ctaPrimaryText: "Donate Directly",
+    ctaPrimaryText: "Donate directly",
     ctaPrimaryHref: "/donate",
-    ctaSecondaryText: "Become a Volunteer",
+    ctaSecondaryText: "Become a volunteer",
     ctaSecondaryHref: "/volunteer",
+    ctaImage: sugyanHero,
   },
   about: {
     heroEyebrow: "OUR STORY",

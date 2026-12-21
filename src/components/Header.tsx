@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { Menu, X, ArrowRight, Instagram, Facebook } from "lucide-react";
 import { XLogo } from "@/components/icons/XLogo";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { BrandLogo } from "@/components/BrandLogo";
+import { resolveBrandDisplayName } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
-import { safeAssetUrl, safeHref } from "@/lib/sanitize";
+import { safeHref } from "@/lib/sanitize";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -76,7 +78,8 @@ export const Header = ({ isLight = false }: HeaderProps) => {
 
   const isHeaderActive = isScrolled || mobileMenuOpen;
   const textColorClass = isHeaderActive ? "text-secondary" : (isLight ? "text-white" : "text-secondary");
-  const logoSrc = safeAssetUrl(siteSettings.siteLogo, { allowImageDataUrl: true, fallback: "/logo.png" }) || "/logo.png";
+  const brandVariant = isHeaderActive ? "dark" : (isLight ? "light" : "dark");
+  const brandLabel = resolveBrandDisplayName(siteSettings.siteName);
   const donateHref = safeHref(ch.headerDonateHref, { fallback: "/donate" });
   const instagramHref = safeHref(ch.socialLinks.instagram, { allowHash: false, fallback: "" });
   const twitterHref = safeHref(ch.socialLinks.twitter, { allowHash: false, fallback: "" });
@@ -87,22 +90,25 @@ export const Header = ({ isLight = false }: HeaderProps) => {
       <div className="fixed top-0 left-0 right-0 z-50">
         <AnnouncementBanner />
         <header 
-          className={`w-full transition-all duration-500 border-b ${
+          className={`w-full transition-colors duration-300 border-b ${
             isHeaderActive 
-              ? "bg-white/80 backdrop-blur-xl border-secondary/5 py-1 md:py-2" 
-              : "bg-transparent border-transparent py-2 md:py-4"
+              ? "bg-white/85 backdrop-blur-xl border-secondary/5 py-1 md:py-1.5" 
+              : "bg-transparent border-transparent py-2 md:py-3"
           }`}
         >
-          <nav className="container mx-auto flex h-14 md:h-16 items-center justify-between px-6 md:px-10">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <img
-                src={logoSrc}
-                alt={siteSettings.siteName || "SUHRID"}
-                className="h-8 w-8 object-contain shrink-0 transition-all duration-300"
+          <nav className="container mx-auto flex h-16 md:h-[72px] items-center justify-between px-5 md:px-10">
+            <Link
+              to="/"
+              aria-label={brandLabel}
+              className="inline-flex items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-xl py-1"
+            >
+              <BrandLogo
+                variant={brandVariant}
+                size="header"
+                siteName={siteSettings.siteName}
+                customLogoSrc={siteSettings.siteLogo}
+                className="transition-opacity duration-200 group-hover:opacity-90"
               />
-              <span className={`text-xl md:text-2xl font-black tracking-tighter transition-colors ${textColorClass}`}>
-                {siteSettings.siteName || "SUHRID"}
-              </span>
             </Link>
 
           {/* Desktop Navigation */}
@@ -112,7 +118,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
                 <NavigationMenuItem key={index}>
                   {"items" in item ? (
                     <>
-                      <NavigationMenuTrigger className={`h-11 px-6 text-[10px] md:text-[11px] font-bold uppercase tracking-[0.15em] hover:text-primary transition-colors bg-transparent border-none ${textColorClass}`}>
+                      <NavigationMenuTrigger className={`h-11 px-3.5 xl:px-5 text-[10px] md:text-[11px] font-bold uppercase tracking-[0.15em] hover:text-primary transition-colors bg-transparent border-none ${textColorClass}`}>
                         {item.title}
                       </NavigationMenuTrigger>
                       <NavigationMenuContent>
@@ -160,7 +166,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
                     <NavigationMenuLink asChild>
                       <Link
                         to={item.href}
-                        className={`group inline-flex h-11 w-max items-center justify-center bg-transparent px-6 py-2 text-[10px] md:text-[11px] font-bold uppercase tracking-[0.15em] hover:text-primary focus:outline-none transition-colors ${textColorClass}`}
+                        className={`group inline-flex h-11 w-max items-center justify-center bg-transparent px-3.5 xl:px-5 py-2 text-[10px] md:text-[11px] font-bold uppercase tracking-[0.15em] hover:text-primary focus:outline-none transition-colors ${textColorClass}`}
                       >
                         {item.title}
                       </Link>
@@ -197,16 +203,14 @@ export const Header = ({ isLight = false }: HeaderProps) => {
         <div className="fixed inset-0 z-[100] lg:hidden bg-white flex flex-col h-screen w-screen animate-in fade-in slide-in-from-top-4 duration-500">
           <div className="relative h-full flex flex-col">
             {/* Header in Overlay */}
-            <div className="flex h-14 md:h-20 items-center justify-between px-6 border-b border-secondary/5 shrink-0">
-              <Link to="/" className="flex items-center gap-2.5" onClick={() => setMobileMenuOpen(false)}>
-                <img
-                  src={logoSrc}
-                  alt={siteSettings.siteName || "SUHRID"}
-                  className="h-8 w-8 object-contain shrink-0"
+            <div className="flex h-16 md:h-20 items-center justify-between px-6 border-b border-secondary/5 shrink-0">
+              <Link to="/" aria-label={brandLabel} onClick={() => setMobileMenuOpen(false)}>
+                <BrandLogo
+                  variant="dark"
+                  size="header"
+                  siteName={siteSettings.siteName}
+                  customLogoSrc={siteSettings.siteLogo}
                 />
-                <span className="text-xl md:text-2xl font-black tracking-tighter text-secondary">
-                  {siteSettings.siteName || "SUHRID"}
-                </span>
               </Link>
               <button
                 type="button"

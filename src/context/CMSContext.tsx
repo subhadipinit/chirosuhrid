@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { safeAssetUrl, safeHref } from "@/lib/sanitize";
+import { resolveBrandDisplayName } from "@/lib/brand";
 import { storiesData as initialStories, testimonials as initialTestimonials, Story } from "@/data/stories";
 import { galleryImages as initialGallery, GalleryImage } from "@/data/gallery";
 import { allPrograms as initialPrograms, Program } from "@/data/programs";
@@ -221,7 +222,7 @@ export const defaultHomepageHero: HomepageHero = {
 };
 
 const defaultSettings: SiteSettings = {
-  siteName: "SUHRID",
+  siteName: "Chirosuhrid Foundation",
   siteLogo: "",
   siteTagline: "Sharing happiness to create an empowered, self-reliant rural world.",
   siteFavicon: "/favicon.ico",
@@ -887,10 +888,11 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       link.href = safeIcon;
     }
-    if (siteSettings.siteName) {
+    const resolvedTitleName = resolveBrandDisplayName(siteSettings.siteName);
+    if (resolvedTitleName) {
       document.title = siteSettings.siteTagline
-        ? `${siteSettings.siteName} — ${siteSettings.siteTagline}`
-        : siteSettings.siteName;
+        ? `${resolvedTitleName} — ${siteSettings.siteTagline}`
+        : resolvedTitleName;
     }
   }, [siteSettings.siteFavicon, siteSettings.siteName, siteSettings.siteTagline]);
 

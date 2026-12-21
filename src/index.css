@@ -112,11 +112,11 @@ All colors MUST be HSL.
 
   html {
     scroll-behavior: smooth;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
-    @apply bg-background text-foreground font-sans selection:bg-primary/20 antialiased overflow-x-hidden;
+    @apply bg-background text-foreground font-sans selection:bg-primary/20 antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -130,7 +130,8 @@ All colors MUST be HSL.
 }
 
 main {
-  @apply overflow-x-hidden w-full;
+  @apply w-full;
+  overflow-x: clip;
 }
 
 @layer utilities {

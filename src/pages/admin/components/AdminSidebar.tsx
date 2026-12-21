@@ -9,7 +9,6 @@ import {
   Settings,
   Inbox,
   ArchiveRestore,
-  HeartHandshake,
   LogOut,
   User,
   MapPin,
@@ -19,6 +18,8 @@ import {
   ImagePlus,
   LayoutTemplate,
 } from "lucide-react";
+import { BrandLogoMark } from "@/components/BrandLogo";
+import { resolveBrandDisplayName, resolveCustomLogoOverride } from "@/lib/brand";
 import { useCMS } from "@/context/CMSContext";
 import { useAuth } from "@/context/AuthContext";
 
@@ -119,22 +120,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
         <button
           type="button"
           onClick={() => onSelectTab("dashboard")}
-          className="flex items-center gap-3 text-left group"
+          className="flex items-center gap-2.5 text-left group min-w-0"
         >
-          {siteSettings.siteLogo ? (
+          {resolveCustomLogoOverride(siteSettings.siteLogo) ? (
             <img
-              src={siteSettings.siteLogo}
-              alt={siteSettings.siteName || "SUHRID"}
-              className="h-8 w-auto max-w-[110px] object-contain"
+              src={resolveCustomLogoOverride(siteSettings.siteLogo)}
+              alt={resolveBrandDisplayName(siteSettings.siteName)}
+              className="h-9 w-9 object-contain shrink-0"
             />
           ) : (
-            <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-sm group-hover:bg-primary-dark transition-colors">
-              <HeartHandshake className="w-5 h-5 stroke-[1.7]" />
-            </div>
+            <BrandLogoMark className="w-9 h-9 shrink-0" />
           )}
-          <div>
-            <span className="text-base font-poppins font-bold text-secondary tracking-tight block leading-none">
-              {siteSettings.siteName || "SUHRID"}
+          <div className="min-w-0">
+            <span className="text-[15px] font-poppins font-semibold text-secondary tracking-tight block leading-none truncate">
+              {resolveBrandDisplayName(siteSettings.siteName).replace(/\s+Foundation$/i, "")}
             </span>
             <span className="text-xs font-medium text-primary-dark block mt-1 leading-none">
               Staff Portal
@@ -144,10 +143,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
       </div>
 
       {/* Navigation List */}
-      <div className="px-3 py-4 space-y-6 flex-1 min-h-0 overflow-y-auto">
+      <div className="px-3 py-2 space-y-2 flex-1 min-h-0 overflow-y-auto">
         {navGroups.map((group) => (
-          <div key={group.groupLabel} className="space-y-1">
-            <span className="px-3 text-xs font-medium text-slate-400 block mb-2">
+          <div key={group.groupLabel} className="space-y-0.5">
+            <span className="px-3 text-[11px] font-medium text-slate-400 block leading-4 mb-0.5">
               {group.groupLabel}
             </span>
 
@@ -159,7 +158,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`w-full h-10 flex items-center justify-between px-3 rounded-xl text-[13.5px] font-medium transition-colors relative ${
+                  className={`w-full h-8 flex items-center justify-between px-2.5 rounded-lg text-[13px] font-medium transition-colors relative ${
                     isActive
                       ? "bg-emerald-50/90 text-primary-dark border border-emerald-200/80"
                       : "text-slate-600 hover:text-secondary hover:bg-slate-50 border border-transparent"
@@ -167,27 +166,25 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`w-1 h-4 rounded-full shrink-0 transition-colors ${
-                        isActive ? "bg-primary" : "bg-transparent"
-                      }`}
+                      className={`w-1 h-4 rounded-full shrink-0 transition-colors ${isActive ? "bg-primary" : "bg-transparent"
+                        }`}
                     />
                     <Icon
-                      className={`w-4 h-4 shrink-0 stroke-[1.7] ${
-                        isActive ? "text-primary" : "text-slate-400"
-                      }`}
+                      className={`w-4 h-4 shrink-0 stroke-[1.7] ${isActive ? "text-primary" : "text-slate-400"
+                        }`}
                     />
                     <span className="truncate">{item.label}</span>
                   </div>
 
                   {item.badge !== undefined && (
                     <span
-                      className={`text-xs tabular-nums font-medium px-2 py-0.5 rounded-full border ${
+                      className={`text-[11px] tabular-nums font-medium px-2 py-0.5 rounded-full border ${
                         item.isAlertBadge
                           ? "bg-amber-50 text-amber-800 border-amber-200"
                           : isActive
                           ? "bg-white text-primary-dark border-emerald-200"
                           : "bg-slate-50 text-slate-500 border-slate-200/80"
-                      }`}
+                        }`}
                     >
                       {item.badge}
                     </span>
@@ -200,7 +197,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, onSelectT
       </div>
 
       {/* User Footer */}
-      <div className="p-3.5 border-t border-slate-200/80 shrink-0 bg-slate-50/60">
+      <div className="p-3 border-t border-slate-200/80 shrink-0 bg-slate-50/60">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-primary-dark flex items-center justify-center shrink-0">

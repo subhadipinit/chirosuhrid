@@ -185,7 +185,7 @@ export const HomePagePanel: React.FC<PanelProps> = ({ content, onUpdate }) => {
 
       <PageSectionCard
         title="3. Bottom Invitation Banner"
-        description="The dark green/slate call-to-action section at the bottom of the Home page"
+        description="The warm paper invitation section above the footer on the Home page"
       >
         <SectionHeadingEditor
           eyebrow={h.ctaEyebrow}
@@ -229,6 +229,12 @@ export const HomePagePanel: React.FC<PanelProps> = ({ content, onUpdate }) => {
             />
           </div>
         </div>
+        <AdminImageUploadField
+          label="Invitation Section Photo"
+          value={h.ctaImage}
+          onChange={(v) => setH({ ctaImage: v })}
+          helperText="Displayed softly blended on the right on desktop and below the buttons on mobile."
+        />
       </PageSectionCard>
     </div>
   );

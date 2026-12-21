@@ -25,6 +25,7 @@ const CenterDetail = lazy(() => import("./pages/CenterDetail"));
 const CenterNarsa = lazy(() => import("./pages/CenterNarsa"));
 const CenterGama = lazy(() => import("./pages/CenterGama"));
 const CenterMidnapore = lazy(() => import("./pages/CenterMidnapore"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Admin Routes
@@ -66,6 +67,7 @@ const App = () => (
               <Route path="/centers/gama" element={<CenterGama />} />
               <Route path="/centers/midnapore" element={<CenterMidnapore />} />
               <Route path="/centers/:id" element={<CenterDetail />} />
+              <Route path="/ezio" element={<Portfolio />} />
 
               {/* Admin Management Routes */}
               <Route path="/admin/login" element={<AdminLogin />} />

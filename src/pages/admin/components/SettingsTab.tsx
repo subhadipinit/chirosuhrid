@@ -28,6 +28,8 @@ import {
   uploadAdminFile,
 } from "./adminStyles";
 import { AdminPageHeader, AdminPageLinkSelect } from "./AdminUI";
+import { BrandLogo } from "@/components/BrandLogo";
+import { resolveBrandDisplayName, resolveCustomLogoOverride } from "@/lib/brand";
 import { safeAssetUrl, safeHref } from "@/lib/sanitize";
 
 export const SettingsTab: React.FC = () => {
@@ -186,7 +188,7 @@ export const SettingsTab: React.FC = () => {
                 <Input
                   value={formData.siteName || ""}
                   onChange={(e) => handleChange("siteName", e.target.value)}
-                  placeholder="e.g. SUHRID"
+                  placeholder="e.g. Chirosuhrid Foundation"
                   className={ADMIN_INPUT_CLS}
                 />
               </div>
@@ -221,7 +223,7 @@ export const SettingsTab: React.FC = () => {
                       <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
                     )}
                     <span className="text-xs font-medium text-secondary truncate max-w-[210px] sm:max-w-[280px]">
-                      {formData.siteName || "SUHRID"} —{" "}
+                      {resolveBrandDisplayName(formData.siteName)} —{" "}
                       {formData.siteTagline || "Rural Empowerment"}
                     </span>
                   </div>
@@ -273,17 +275,15 @@ export const SettingsTab: React.FC = () => {
                     <span className="text-xs font-medium text-slate-500 block mb-1">
                       On White Background
                     </span>
-                    <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-center min-h-[54px]">
-                      {formData.siteLogo ? (
+                    <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-center min-h-[60px]">
+                      {resolveCustomLogoOverride(formData.siteLogo) ? (
                         <img
-                          src={formData.siteLogo}
+                          src={resolveCustomLogoOverride(formData.siteLogo)}
                           alt="Logo on white"
-                          className="max-h-8 max-w-full object-contain"
+                          className="max-h-9 max-w-full object-contain"
                         />
                       ) : (
-                        <span className="text-xs font-medium text-slate-500">
-                          {formData.siteName || "SUHRID"}
-                        </span>
+                        <BrandLogo variant="dark" size="sm" siteName={formData.siteName} />
                       )}
                     </div>
                   </div>
@@ -292,17 +292,15 @@ export const SettingsTab: React.FC = () => {
                     <span className="text-xs font-medium text-slate-500 block mb-1">
                       On Dark Footer
                     </span>
-                    <div className="p-3 rounded-lg bg-secondary border border-secondary flex items-center justify-center min-h-[54px]">
-                      {formData.siteLogo ? (
+                    <div className="p-3 rounded-lg bg-secondary border border-secondary flex items-center justify-center min-h-[60px]">
+                      {resolveCustomLogoOverride(formData.siteLogo) ? (
                         <img
-                          src={formData.siteLogo}
+                          src={resolveCustomLogoOverride(formData.siteLogo)}
                           alt="Logo on dark"
-                          className="max-h-8 max-w-full object-contain brightness-0 invert"
+                          className="max-h-9 max-w-full object-contain brightness-0 invert"
                         />
                       ) : (
-                        <span className="text-xs font-medium text-white/80">
-                          {formData.siteName || "SUHRID"}
-                        </span>
+                        <BrandLogo variant="light" size="sm" siteName={formData.siteName} />
                       )}
                     </div>
                   </div>

@@ -3,6 +3,8 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useCMS } from "@/context/CMSContext";
 import { Lock, Mail, Eye, EyeOff, ArrowLeft, ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
+import { resolveBrandDisplayName } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import teamImage from "@/assets/team.jpeg";
@@ -24,8 +26,7 @@ const AdminLogin: React.FC = () => {
   const from = fromState?.pathname
     ? `${fromState.pathname}${fromState.search || ""}`
     : "/admin";
-  const siteName = siteSettings.siteName || "SUHRID";
-  const logoSrc = siteSettings.siteLogo || "/logo.png";
+  const siteName = resolveBrandDisplayName(siteSettings.siteName);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -63,15 +64,14 @@ const AdminLogin: React.FC = () => {
 
         {/* Top Navigation */}
         <div className="relative z-10 flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-3 group">
-            <img
-              src={logoSrc}
-              alt={siteName}
-              className="w-10 h-10 object-contain shrink-0"
+          <Link to="/" aria-label={siteName} className="inline-flex items-center group">
+            <BrandLogo
+              variant="light"
+              size="footer"
+              siteName={siteSettings.siteName}
+              customLogoSrc={siteSettings.siteLogo}
+              className="transition-opacity duration-200 group-hover:opacity-90"
             />
-            <span className="font-poppins font-semibold text-base tracking-tight text-white group-hover:text-emerald-300 transition-colors">
-              {siteName}
-            </span>
           </Link>
 
           <Link
@@ -98,11 +98,13 @@ const AdminLogin: React.FC = () => {
       <div className="flex-1 flex flex-col justify-between px-6 py-6 sm:px-10 sm:py-8">
         {/* Mobile Header */}
         <header className="flex lg:hidden items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <img src={logoSrc} alt={siteName} className="w-9 h-9 object-contain shrink-0" />
-            <span className="font-poppins font-semibold text-base text-secondary">
-              {siteName}
-            </span>
+          <Link to="/" aria-label={siteName} className="inline-flex items-center">
+            <BrandLogo
+              variant="dark"
+              size="sm"
+              siteName={siteSettings.siteName}
+              customLogoSrc={siteSettings.siteLogo}
+            />
           </Link>
 
           <Link

@@ -1,7 +1,5 @@
 /* ==============================================================================
    CHIROSUHRID (SUHRID) NGO — Supabase Database Schema & Seed Script
-   ==============================================================================
-   Execute this script in: Supabase Dashboard -> SQL Editor -> New Query -> Run
    ============================================================================== */
 
 -- 1. Enable UUID Extension
@@ -416,7 +414,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.site_settings (key, value)
 VALUES
 ('branding_info', '{
-  "siteName": "SUHRID",
+  "siteName": "Chirosuhrid Foundation",
   "siteLogo": "",
   "siteTagline": "Sharing happiness to create an empowered, self-reliant rural world.",
   "siteFavicon": "/favicon.ico"
