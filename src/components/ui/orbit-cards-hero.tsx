@@ -41,10 +41,8 @@ const CSS = `
 .oh{position:relative;width:100%;overflow:hidden;background:#fbfaf7;font-family:"Orbit Inter",Inter,system-ui,sans-serif;color:#111;-webkit-font-smoothing:antialiased}
 .oh-desktop{position:relative;width:100%}
 .oh .oh-stage{position:absolute;left:0;top:0;width:1440px;height:981px;transform:scale(var(--oh-s,1));transform-origin:0 0;font-family:"Orbit Inter",Inter,system-ui,sans-serif;color:#111;-webkit-font-smoothing:antialiased;line-height:normal;letter-spacing:normal;text-align:left;font-weight:400}
-.oh-mobile-orbit{position:relative;height:calc(550px * var(--oh-ms,.42));overflow:visible}
-.oh-mobile-stage{position:absolute;left:50%;top:0;width:820px;height:550px;transform:translateX(-50%) scale(var(--oh-ms,.42));transform-origin:top center;font-family:"Orbit Inter",Inter,system-ui,sans-serif;color:#111;-webkit-font-smoothing:antialiased;line-height:normal;letter-spacing:normal;text-align:left;font-weight:400}
-.oh-mobile-stage .scene{position:absolute;left:-319px;top:-445px}
-.oh-mobile-stage .man{-webkit-mask-image:linear-gradient(to bottom,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,#000 88%,transparent 100%)}
+.oh-mobile-orbit{position:relative;height:calc(560px * var(--oh-ms,.42));overflow:visible}
+.oh-mobile-stage{position:absolute;left:50%;top:0;width:860px;height:560px;transform:translateX(-50%) scale(var(--oh-ms,.42));transform-origin:top center;font-family:"Orbit Inter",Inter,system-ui,sans-serif;color:#111;-webkit-font-smoothing:antialiased;line-height:normal;letter-spacing:normal;text-align:left;font-weight:400}
 @media (min-width:1024px){
   .oh-desktop{height:calc(981px * var(--oh-s,1))}
   .oh.oh-fullscreen{height:100vh;height:100dvh}
@@ -52,7 +50,7 @@ const CSS = `
   .oh.oh-fullscreen .oh-stage{left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--oh-s,1));transform-origin:center center}
   .oh.oh-fullscreen .man{-webkit-mask-image:linear-gradient(to bottom,#000 96%,transparent 100%);mask-image:linear-gradient(to bottom,#000 96%,transparent 100%)}
 }
-.oh a{color:inherit;text-decoration:none}
+:where(.oh a){color:inherit;text-decoration:none}
 .oh .abs{position:absolute}
 
 /* nav */
@@ -83,6 +81,8 @@ const CSS = `
 .oh .scene{left:0;top:0;width:1440px;height:981px;perspective:1980px;perspective-origin:907px 747px;pointer-events:none}
 .oh .world{position:absolute;inset:0;transform-style:preserve-3d}
 .oh .man{position:absolute;left:359px;top:462px;width:720px;height:537px;max-width:none;transform:translateZ(0);object-fit:contain}
+.oh .oh-mobile-stage .scene{left:-299px;top:-445px}
+.oh .oh-mobile-stage .man{-webkit-mask-image:linear-gradient(to bottom,#000 84%,transparent 100%);mask-image:linear-gradient(to bottom,#000 84%,transparent 100%)}
 .oh .ringwrap{position:absolute;left:729px;top:689px;width:0;height:0;transform-style:preserve-3d}
 .oh .orb{position:absolute;left:0;top:0;transform-style:preserve-3d;transform:rotateX(15.7deg) rotateZ(-2.8deg)}
 .oh .spin,.oh .pnl{position:absolute;left:0;top:0;transform-style:preserve-3d}
@@ -617,7 +617,7 @@ export function OrbitHero({
     fallback: IMG.man,
   });
 
-  // Scale both the desktop 1440x981 stage and the mobile 820x550 orbital stage cleanly.
+  // Scale both the desktop 1440x981 stage and the mobile 860x560 orbital stage cleanly.
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -634,7 +634,7 @@ export function OrbitHero({
       if (mobileEl) {
         const mWidth = mobileEl.getBoundingClientRect().width;
         if (mWidth > 0) {
-          el.style.setProperty("--oh-ms", String(Math.min(mWidth / 820, 0.8)));
+          el.style.setProperty("--oh-ms", String(Math.min(mWidth / 860, 0.8)));
         }
       }
     };
@@ -761,7 +761,7 @@ export function OrbitHero({
             </nav>
           )}
 
-          <div className="mt-7 text-center">
+          <div className="mt-5 text-center">
             <h1 className="oh-serif text-[#121212] tracking-tight leading-[0.94]">
               <span className="block text-[42px] sm:text-[58px] font-medium">
                 {titleLine1}
@@ -770,7 +770,7 @@ export function OrbitHero({
                 {titleLine2}
               </span>
             </h1>
-            <p className="mt-3.5 text-sm sm:text-base leading-relaxed text-[#6b6a67] max-w-md mx-auto">
+            <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#6b6a67] max-w-md mx-auto">
               {renderMultilineText(subtitle)}
             </p>
 
@@ -806,7 +806,7 @@ export function OrbitHero({
           {/* Centerpiece visual + live 3D orbital ring */}
           <div
             ref={mobileOrbitRef}
-            className="oh-mobile-orbit mt-4 -mx-5 sm:mx-0"
+            className="oh-mobile-orbit mt-2 -mx-5 sm:mx-0"
           >
             <div className="oh-mobile-stage">
               <div className="abs scene">
@@ -822,7 +822,7 @@ export function OrbitHero({
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="mt-3.5 relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-2xl bg-[#fdfdfc] p-4 border border-black/[0.05] shadow-sm">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-7 h-7 rounded-full bg-[#f0efec] inline-flex items-center justify-center gap-0.5">
