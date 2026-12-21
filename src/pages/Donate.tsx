@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import QRCode from "qrcode";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { CounterDisplay } from "@/components/CounterDisplay";
+import { safeAssetUrl } from "@/lib/sanitize";
 import {
   Heart,
   GraduationCap,
@@ -47,6 +50,7 @@ const Donate = () => {
   const [customAmount, setCustomAmount] = useState<string>("5000");
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [paymentTab, setPaymentTab] = useState<"upi" | "bank">("upi");
+  const [generatedQrUrl, setGeneratedQrUrl] = useState<string>("");
 
   const handleOpenModal = (amount?: string) => {
     if (amount) {
@@ -56,11 +60,15 @@ const Donate = () => {
     setIsModalOpen(true);
   };
 
-  const handleCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedField(label);
-    toast.success(`${label} copied to clipboard!`);
-    setTimeout(() => setCopiedField(null), 2000);
+  const handleCopy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(label);
+      toast.success(`${label} copied to clipboard!`);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch {
+      toast.error(`Could not copy ${label}. Please copy it manually.`);
+    }
   };
 
   const handleCopyAllBank = () => {
@@ -71,19 +79,42 @@ const Donate = () => {
       `Bank Name: ${siteSettings.bankName}`,
       `IFSC Code: ${siteSettings.ifscCode}`,
       `Branch: ${siteSettings.branch}`,
-      `Account Type: Current Account`,
       `UPI ID: ${siteSettings.upiId}`,
       siteSettings.taxExemption ? `Tax Benefit: ${siteSettings.taxExemption}` : ""
     ].filter(Boolean).join("\n");
-    handleCopy(fullText, "All Bank Details");
+    void handleCopy(fullText, "All Bank Details");
   };
 
-  const activeAmount = customAmount || selectedAmount || "1000";
+  const rawNumeric = Number(customAmount || selectedAmount);
+  const activeAmount = Number.isFinite(rawNumeric) && rawNumeric >= 1 ? Math.floor(rawNumeric) : 1000;
+  const isAmountValid = !customAmount || (Number.isFinite(Number(customAmount)) && Number(customAmount) >= 1);
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(siteSettings.upiId)}&pn=${encodeURIComponent(siteSettings.accountName)}&am=${activeAmount}&cu=INR&tn=Donation%20to%20Chirosuhrid%20Foundation`;
+
+  const customUploadedQr =
+    siteSettings.upiQrImage && !siteSettings.upiQrImage.includes("api.qrserver.com")
+      ? safeAssetUrl(siteSettings.upiQrImage, { allowImageDataUrl: true })
+      : "";
+
+  useEffect(() => {
+    if (customUploadedQr || !isModalOpen || !siteSettings.upiId) return;
+    let active = true;
+    QRCode.toDataURL(upiDeepLink, { width: 220, margin: 1 })
+      .then((url) => {
+        if (active) setGeneratedQrUrl(url);
+      })
+      .catch(() => {
+        if (active) setGeneratedQrUrl("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [upiDeepLink, customUploadedQr, isModalOpen, siteSettings.upiId]);
+
+  const activeQrSrc = customUploadedQr || generatedQrUrl;
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <Header />
+      <Header isLight={true} />
 
       <main className="flex-1">
         {/* Hero Section */}
@@ -266,9 +297,12 @@ const Donate = () => {
                   <p className="text-secondary/50 font-medium leading-relaxed mb-8 max-w-sm">
                     {d.corporateDescription}
                   </p>
-                  <button className="flex items-center gap-3 text-primary font-black uppercase tracking-widest text-[11px] group-hover:gap-5 transition-all">
+                  <Link
+                    to="/contact?topic=Corporate+Partnership"
+                    className="inline-flex items-center gap-3 text-primary font-black uppercase tracking-widest text-[11px] group-hover:gap-5 transition-all"
+                  >
                     {d.corporateButtonText} <ArrowRight size={16} />
-                  </button>
+                  </Link>
                 </div>
                 <div className="w-full md:w-1/2 h-64 md:h-full relative overflow-hidden">
                   <img 
@@ -291,9 +325,12 @@ const Donate = () => {
                     {d.advocacyDescription}
                   </p>
                 </div>
-                <button className="w-full py-5 border-t border-white/20 text-[10px] font-black uppercase tracking-widest mt-12 hover:bg-white/10 transition-all text-left">
+                <Link
+                  to="/volunteer"
+                  className="block w-full py-5 border-t border-white/20 text-[10px] font-black uppercase tracking-widest mt-12 hover:bg-white/10 transition-all text-left"
+                >
                   {d.advocacyButtonText}
-                </button>
+                </Link>
               </div>
 
               {/* Skill-Based Volunteering */}
@@ -430,15 +467,25 @@ const Donate = () => {
                 </span>
                 <input
                   type="number"
+                  min={1}
+                  step={1}
                   value={customAmount}
                   onChange={(e) => {
-                    setCustomAmount(e.target.value);
-                    setSelectedAmount(e.target.value);
+                    const val = e.target.value;
+                    if (val === "" || Number(val) >= 0) {
+                      setCustomAmount(val);
+                      setSelectedAmount(val);
+                    }
                   }}
                   placeholder="Enter custom amount"
                   className="w-full bg-white pl-9 pr-4 py-3 rounded-xl border border-secondary/15 text-lg sm:text-xl font-bold text-secondary focus:outline-none focus:ring-2 focus:ring-primary/25"
                 />
               </div>
+              {!isAmountValid && (
+                <p className="text-xs text-rose-600 mt-1.5 font-medium">
+                  Please enter at least ₹1; defaulting QR &amp; UPI link to ₹1,000.
+                </p>
+              )}
             </div>
 
             {/* Payment Method Switcher Tabs */}
@@ -487,13 +534,18 @@ const Donate = () => {
 
                 {/* QR Code and Instructions Card */}
                 <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 p-4 bg-[#F9FAFB] rounded-2xl border border-secondary/5">
-                  <div className="relative p-2.5 bg-white rounded-2xl shadow-sm border border-secondary/10 shrink-0">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiDeepLink)}&margin=4`}
-                      alt="Scan UPI QR Code to Contribute"
-                      className="w-32 h-32 sm:w-36 sm:h-36 object-contain"
-                      loading="lazy"
-                    />
+                  <div className="relative p-2.5 bg-white rounded-2xl shadow-sm border border-secondary/10 shrink-0 w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center">
+                    {activeQrSrc ? (
+                      <img
+                        src={activeQrSrc}
+                        alt="Scan UPI QR Code to Contribute"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-[11px] font-medium text-secondary/50 text-center px-2">
+                        Use UPI ID below
+                      </span>
+                    )}
                     <div className="absolute inset-0 border-2 border-primary/20 rounded-2xl pointer-events-none" />
                   </div>
 
@@ -607,12 +659,12 @@ const Donate = () => {
                     </button>
                   </div>
 
-                  {/* Branch & Account Type */}
+                  {/* Branch */}
                   <div className="sm:col-span-2 p-3 sm:p-3.5 bg-[#F9FAFB] rounded-xl border border-secondary/5 flex justify-between items-center">
                     <div className="min-w-0">
-                      <p className="text-[9px] font-black uppercase text-secondary/40">Branch & Account Type</p>
+                      <p className="text-[9px] font-black uppercase text-secondary/40">Branch</p>
                       <p className="font-bold text-xs sm:text-sm text-secondary">
-                        {siteSettings.branch} • Current Account
+                        {siteSettings.branch}
                       </p>
                     </div>
                   </div>
@@ -643,11 +695,11 @@ const Donate = () => {
               <ShieldCheck size={18} className="text-emerald-600 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold text-emerald-950 text-[11px] uppercase tracking-wide">
-                  50% Tax Deduction Eligible (Section 80G)
+                  {siteSettings.taxExemption || "Tax Exemption & Donation Receipt"}
                 </p>
                 <p className="text-[11px] leading-relaxed text-emerald-900/80 mt-0.5">
-                  For instant 80G receipt, share your transaction confirmation to WhatsApp at{" "}
-                  <strong className="text-emerald-950">{siteSettings.whatsapp || "+91 98765 43210"}</strong>.
+                  For donation receipt, share your transaction confirmation to WhatsApp at{" "}
+                  <strong className="text-emerald-950">{siteSettings.whatsapp || "+91 97327 34055"}</strong>.
                 </p>
               </div>
             </div>

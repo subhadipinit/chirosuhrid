@@ -5,18 +5,21 @@ import { TrendingUp, Calendar, MapPin, Phone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { programsData } from "@/data/programs";
 import { useCMS } from "@/context/CMSContext";
+import { safeHref } from "@/lib/sanitize";
 
 const Programs = () => {
   const { programs, events, siteContent } = useCMS();
   const pp = siteContent.programsPage;
-  const featuredPrograms = [0, 1, 2, 3].map(
-    (i) => programs[i] || programsData.featured[i]
-  );
+  const activePrograms = programs.length > 0 ? programs : programsData.featured;
+  const featuredPrograms = activePrograms.slice(0, 4);
+  const extraPrograms = activePrograms.slice(4);
   const secondaryPrograms =
     pp.secondaryPrograms.length > 0 ? pp.secondaryPrograms : programsData.secondary;
   const scaleStats = pp.scaleStats.length > 0 ? pp.scaleStats : programsData.stats;
-  const prog2FirstWord = (featuredPrograms[2].metric || "").split(" ")[0] || "100+";
-  const prog3Words = (featuredPrograms[3].metric || "").split(" ").filter(Boolean);
+  const prog2Words = (featuredPrograms[2]?.metric || "").split(" ").filter(Boolean);
+  const prog2Head = prog2Words[0] || "Holistic";
+  const prog2Tail = prog2Words.slice(1).join(" ") || "Child Development";
+  const prog3Words = (featuredPrograms[3]?.metric || "").split(" ").filter(Boolean);
   const prog3Value = prog3Words[0] || "";
   const prog3Rest = prog3Words.slice(1).join(" ");
 
@@ -50,8 +53,9 @@ const Programs = () => {
           <div className="container mx-auto px-6 md:px-10">
             <div className="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-auto">
 
-              {/* Card 1: Large Wide (SUGYAN) */}
-              <div id="sugyan" className="md:col-span-2 lg:col-span-2 relative aspect-[16/10] md:aspect-auto md:h-[600px] group overflow-hidden rounded-huge shadow-2xl scroll-mt-28">
+              {/* Card 1: Large Wide */}
+              {featuredPrograms[0] && (
+              <div id={featuredPrograms[0].id || "sugyan"} className="md:col-span-2 lg:col-span-2 relative aspect-[16/10] md:aspect-auto md:h-[600px] group overflow-hidden rounded-huge shadow-2xl scroll-mt-28">
                 <img
                   src={featuredPrograms[0].image}
                   alt={featuredPrograms[0].title}
@@ -60,7 +64,7 @@ const Programs = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute top-10 left-10">
                   <span className="px-4 py-1.5 bg-primary-dark/80 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest text-white">
-                    {featuredPrograms[0].label} • {featuredPrograms[0].metric}
+                    {featuredPrograms[0].label || featuredPrograms[0].tag || "Program"}{featuredPrograms[0].metric ? ` • ${featuredPrograms[0].metric}` : ""}
                   </span>
                 </div>
                 <div className="absolute bottom-10 left-10 right-10">
@@ -71,13 +75,14 @@ const Programs = () => {
                     <p className="text-white/60 text-lg font-medium max-w-md">
                       {featuredPrograms[0].description}
                     </p>
-
                   </div>
                 </div>
               </div>
+              )}
 
-              {/* Card 2: Vertical Small (SRICHARANESHU) */}
-              <div id="Sricharaneshu" className="lg:col-span-1 bg-white rounded-huge shadow-sm p-10 flex flex-col justify-between group hover:shadow-xl transition-all duration-500 overflow-hidden relative scroll-mt-28">
+              {/* Card 2: Vertical Small */}
+              {featuredPrograms[1] && (
+              <div id={featuredPrograms[1].id || "Sricharaneshu"} className="lg:col-span-1 bg-white rounded-huge shadow-sm p-10 flex flex-col justify-between group hover:shadow-xl transition-all duration-500 overflow-hidden relative scroll-mt-28">
                 <div>
                   <h3 className="text-3xl font-black tracking-tightest text-secondary mb-4">
                     {featuredPrograms[1].title}
@@ -97,9 +102,11 @@ const Programs = () => {
                   </p>
                 </div>
               </div>
+              )}
 
-              {/* Card 3: Horizontal Medium (UNMESH) */}
-              <div id="UNMESH" className="md:col-span-2 lg:col-span-2 bg-white rounded-huge shadow-sm flex flex-col md:flex-row group hover:shadow-xl transition-all duration-500 overflow-hidden scroll-mt-28">
+              {/* Card 3: Horizontal Medium */}
+              {featuredPrograms[2] && (
+              <div id={featuredPrograms[2].id || "UNMESH"} className="md:col-span-2 lg:col-span-2 bg-white rounded-huge shadow-sm flex flex-col md:flex-row group hover:shadow-xl transition-all duration-500 overflow-hidden scroll-mt-28">
                 <div className="flex-1 p-12 flex flex-col justify-center">
                   <h3 className="text-4xl font-black tracking-tightest text-secondary mb-6">
                     {featuredPrograms[2].title}
@@ -109,12 +116,8 @@ const Programs = () => {
                   </p>
                   <div className="flex items-center gap-12">
                     <div>
-                      <span className="block text-2xl font-black text-primary-dark">{prog2FirstWord} Child </span>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-secondary/30">Development</span>
-                    </div>
-                    <div>
-                      <span className="block text-2xl font-black text-primary-dark">100+ Children</span>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-secondary/30">Enrolled</span>
+                      <span className="block text-2xl font-black text-primary-dark">{prog2Head}</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-secondary/30">{prog2Tail}</span>
                     </div>
                   </div>
                 </div>
@@ -126,9 +129,11 @@ const Programs = () => {
                   />
                 </div>
               </div>
+              )}
 
-              {/* Card 4: Vertical Emerald (SWANIRBHAR) */}
-              <div id="SWANIRBHAR" className="lg:col-span-1 bg-primary-dark rounded-huge p-12 text-white flex flex-col justify-between group hover:scale-[1.02] transition-all duration-500 relative overflow-hidden shadow-2xl shadow-primary-dark/20 scroll-mt-28">
+              {/* Card 4: Vertical Emerald */}
+              {featuredPrograms[3] && (
+              <div id={featuredPrograms[3].id || "SWANIRBHAR"} className="lg:col-span-1 bg-primary-dark rounded-huge p-12 text-white flex flex-col justify-between group hover:scale-[1.02] transition-all duration-500 relative overflow-hidden shadow-2xl shadow-primary-dark/20 scroll-mt-28">
                 <div className="absolute -top-20 -right-20 h-64 w-64 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-all duration-700" />
 
                 <div>
@@ -161,6 +166,40 @@ const Programs = () => {
                   </div>
                 </div>
               </div>
+              )}
+
+              {/* Additional Programs Added via Admin */}
+              {extraPrograms.map((prog, idx) => (
+                <div
+                  key={prog.id || `extra-${idx}`}
+                  id={prog.id}
+                  className="bg-white rounded-huge shadow-sm p-10 flex flex-col justify-between group hover:shadow-xl transition-all duration-500 overflow-hidden scroll-mt-28 border border-secondary/5"
+                >
+                  <div>
+                    {prog.image && (
+                      <img
+                        src={prog.image}
+                        alt={prog.title}
+                        className="w-full h-44 object-cover rounded-3xl mb-6 grayscale group-hover:grayscale-0 transition-all duration-700"
+                      />
+                    )}
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary-dark px-3 py-1 bg-primary/5 rounded-full mb-4 inline-block">
+                      {prog.label || prog.tag || "Program"}
+                    </span>
+                    <h3 className="text-2xl font-black tracking-tightest text-secondary mb-3">
+                      {prog.title}
+                    </h3>
+                    <p className="text-secondary/60 font-medium leading-relaxed mb-4">
+                      {prog.description}
+                    </p>
+                  </div>
+                  {prog.metric && (
+                    <p className="text-[10px] font-black uppercase tracking-widest text-primary-dark pt-3 border-t border-secondary/5">
+                      {prog.metric}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -315,10 +354,10 @@ const Programs = () => {
                 </p>
                 <div className="flex flex-col md:flex-row items-center justify-center gap-6">
                   <Button className="bg-secondary text-white hover:bg-black rounded-full px-12 py-8 h-auto font-black uppercase tracking-widest text-[12px] shadow-xl" asChild>
-                    <Link to={pp.ctaPrimaryHref}>{pp.ctaPrimaryText}</Link>
+                    <Link to={safeHref(pp.ctaPrimaryHref, { fallback: "/donate" })}>{pp.ctaPrimaryText}</Link>
                   </Button>
                   <Button className="bg-white/20 backdrop-blur-md text-white hover:bg-white/30 border border-white/30 rounded-full px-12 py-8 h-auto font-black uppercase tracking-widest text-[12px]" asChild>
-                    <Link to={pp.ctaSecondaryHref}>{pp.ctaSecondaryText}</Link>
+                    <Link to={safeHref(pp.ctaSecondaryHref, { fallback: "/volunteer" })}>{pp.ctaSecondaryText}</Link>
                   </Button>
                 </div>
               </div>

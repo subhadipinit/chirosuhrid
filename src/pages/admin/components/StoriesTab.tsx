@@ -38,6 +38,7 @@ import {
   AdminImageUploadField,
   AdminPageHeader,
 } from "./AdminUI";
+import { safeAssetUrl } from "@/lib/sanitize";
 
 const DEMO_STORY_IDS = [
   "priya-journey",
@@ -73,6 +74,7 @@ export const StoriesTab: React.FC = () => {
   const [quote, setQuote] = useState("");
   const [description, setDescription] = useState("");
   const [featured, setFeatured] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const categories = ["All", "Education", "Health", "Livelihoods", "Community"];
 
@@ -96,9 +98,7 @@ export const StoriesTab: React.FC = () => {
     setCategory("Education");
     setAuthor("");
     setRole("");
-    setImage(
-      "https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=1170&auto=format&fit=crop"
-    );
+    setImage("");
     setQuote("");
     setDescription("");
     setFeatured(false);
@@ -120,35 +120,40 @@ export const StoriesTab: React.FC = () => {
 
   const handleSaveStory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim() || !author.trim()) {
-      toast.error("Please fill in Story Title, Person's Name, and Story Details");
+    if (!title.trim() || !description.trim() || !author.trim() || !image.trim()) {
+      toast.error("Please fill in Story Title, Person's Name, Story Photo, and Story Details");
       return;
     }
 
-    if (editingStory) {
-      await updateStory(editingStory.id, {
-        title: title.trim(),
-        category,
-        author: author.trim(),
-        role: role.trim(),
-        image: image.trim(),
-        quote: quote.trim() || undefined,
-        description: description.trim(),
-        featured,
-      });
-    } else {
-      await addStory({
-        title: title.trim(),
-        category,
-        author: author.trim(),
-        role: role.trim(),
-        image: image.trim(),
-        quote: quote.trim() || undefined,
-        description: description.trim(),
-        featured,
-      });
+    setIsSaving(true);
+    try {
+      const ok = editingStory
+        ? await updateStory(editingStory.id, {
+            title: title.trim(),
+            category,
+            author: author.trim(),
+            role: role.trim(),
+            image: image.trim(),
+            quote: quote.trim() || undefined,
+            description: description.trim(),
+            featured,
+          })
+        : await addStory({
+            title: title.trim(),
+            category,
+            author: author.trim(),
+            role: role.trim(),
+            image: image.trim(),
+            quote: quote.trim() || undefined,
+            description: description.trim(),
+            featured,
+          });
+      if (ok) {
+        setIsModalOpen(false);
+      }
+    } finally {
+      setIsSaving(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = async () => {
@@ -224,11 +229,17 @@ export const StoriesTab: React.FC = () => {
             >
               <div>
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={story.image}
-                    alt={story.title}
-                    className="w-full h-full object-cover"
-                  />
+                  {safeAssetUrl(story.image, { allowImageDataUrl: true }) ? (
+                    <img
+                      src={safeAssetUrl(story.image, { allowImageDataUrl: true })}
+                      alt={story.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-slate-400">
+                      <BookOpen className="w-8 h-8 stroke-[1.5]" />
+                    </div>
+                  )}
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
                     <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-white/95 text-secondary border border-slate-200/80">
                       {story.category}
@@ -477,7 +488,7 @@ export const StoriesTab: React.FC = () => {
               />
             </div>
 
-            <AdminImageUploadField label="Story Photo" value={image} onChange={setImage} />
+            <AdminImageUploadField label="Story Photo" value={image} onChange={setImage} required />
 
             <div>
               <Label className="text-sm font-medium text-secondary block mb-1.5">
@@ -534,9 +545,9 @@ export const StoriesTab: React.FC = () => {
               >
                 Cancel
               </Button>
-              <Button type="submit" className={ADMIN_BTN_PRIMARY}>
+              <Button type="submit" disabled={isSaving} className={ADMIN_BTN_PRIMARY}>
                 <Check className="w-4 h-4 stroke-[2]" />
-                <span>{editingStory ? "Save Changes" : "Publish Story"}</span>
+                <span>{isSaving ? "Saving..." : editingStory ? "Save Changes" : "Publish Story"}</span>
               </Button>
             </DialogFooter>
           </form>

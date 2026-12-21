@@ -17,26 +17,28 @@ const StoryDetail: React.FC = () => {
   const story = stories.find((s) => s.id === id);
   const otherStories = stories.filter((s) => s.id !== id).slice(0, 3);
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator
-        .share({
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({
           title: story?.title || "Chirosuhrid Story",
           text: story?.description,
           url: window.location.href,
-        })
-        .catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied to clipboard!");
+        });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success("Link copied to clipboard!");
+      }
+    } catch {
+      toast.error("Could not copy link automatically. Please copy from your browser bar.");
     }
   };
 
   if (!story) {
     return (
       <div className="min-h-screen flex flex-col justify-between bg-white">
-        <Header isLight={true} />
-        <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <Header />
+        <main className="flex-1 flex flex-col items-center justify-center p-6 pt-28 text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Story Not Found</h1>
           <p className="text-gray-600 mb-6 max-w-md">
             The story you're looking for may have been moved or updated.
@@ -57,7 +59,7 @@ const StoryDetail: React.FC = () => {
 
       <main className="flex-1">
         {/* Hero Banner with Image */}
-        <section className="relative bg-slate-900 text-white py-16 lg:py-24 overflow-hidden">
+        <section className="relative bg-slate-900 text-white pt-28 pb-16 lg:pt-36 lg:pb-24 overflow-hidden">
           <div className="absolute inset-0 opacity-20">
             <img src={story.image} alt={story.title} className="w-full h-full object-cover filter blur-sm" />
           </div>

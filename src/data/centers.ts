@@ -103,7 +103,7 @@ export const centersData: Center[] = [
     ],
     contact: {
       address: "Midnapore Town, Paschim Medinipur, West Bengal",
-      phone: "+91 98765 43212",
+      phone: "+91 97327 34055",
       email: "midnapore@chirosuhrid.org",
       hours: [
         { days: "Monday - Saturday", time: "10:00 AM - 7:00 PM" },
@@ -168,7 +168,7 @@ export const centersData: Center[] = [
     ],
     contact: {
       address: "Narsa, Sabang, Paschim Medinipur, West Bengal",
-      phone: "+91 98765 43210",
+      phone: "+91 97327 34055",
       email: "narsa@chirosuhrid.org",
       hours: [
         { days: "Monday - Saturday", time: "2:00 PM - 7:00 PM" },
@@ -233,7 +233,7 @@ export const centersData: Center[] = [
     ],
     contact: {
       address: "Gama, Narayangarh, Paschim Medinipur, West Bengal",
-      phone: "+91 98765 43211",
+      phone: "+91 97327 34055",
       email: "gama@chirosuhrid.org",
       hours: [
         { days: "Monday - Saturday", time: "10:00 AM - 6:00 PM" },
@@ -275,9 +275,10 @@ export function hydrateCenter(
 
   const location = raw.location || rawDistrict || fallback?.location || "";
   const description = raw.description || fallback?.description || "";
+  const rawLongDesc = raw.longDescription ?? raw.long_description;
   const longDescription =
-    Array.isArray(raw.longDescription) && raw.longDescription.length > 0
-      ? raw.longDescription
+    Array.isArray(rawLongDesc) && rawLongDesc.length > 0
+      ? rawLongDesc.map((item) => String(item))
       : fallback?.longDescription ?? (description ? [description] : []);
 
   const rawStats =
@@ -339,6 +340,9 @@ export function hydrateCenter(
     ...(rawContact?.mapUrl ? { mapUrl: rawContact.mapUrl } : {}),
   };
 
+  const rawSuccessStory = (raw.successStory ?? raw.success_story) as Center["successStory"] | undefined;
+  const resolvedSuccessStory = rawSuccessStory || fallback?.successStory;
+
   return {
     id: String(raw.id || fallback?.id || `center-${Date.now()}`),
     name: raw.name || fallback?.name || "",
@@ -351,9 +355,9 @@ export function hydrateCenter(
     gallery: Array.isArray(raw.gallery) ? raw.gallery : fallback?.gallery ?? [],
     contact,
     image: raw.image || fallback?.image || "",
-    route: raw.route || fallback?.route || "/centers",
-    ...(raw.successStory || fallback?.successStory
-      ? { successStory: raw.successStory || fallback?.successStory }
+    route: raw.route || fallback?.route || `/centers/${String(raw.id || fallback?.id || "")}`,
+    ...(resolvedSuccessStory
+      ? { successStory: resolvedSuccessStory }
       : {}),
   };
 }
@@ -384,4 +388,27 @@ export function serializeCenters(centers: Center[]) {
       })),
     };
   });
+}
+
+/** Maps a center record to the columns of `public.centers` in Supabase. */
+export function toSupabaseCenterRow(center: Center) {
+  const [serialized] = serializeCenters([center]);
+  return {
+    id: serialized.id,
+    name: serialized.name,
+    district: serialized.location.split(",")[1]?.trim() || serialized.location,
+    location: serialized.location,
+    address: serialized.contact.address || serialized.location,
+    contact_number: serialized.contact.phone || "",
+    description: serialized.description,
+    long_description: serialized.longDescription,
+    image: serialized.image,
+    route: serialized.route,
+    beneficiaries: serialized.beneficiaries,
+    programs: serialized.programs,
+    stats: serialized.stats,
+    gallery: serialized.gallery,
+    contact: serialized.contact,
+    success_story: serialized.successStory ?? null,
+  };
 }

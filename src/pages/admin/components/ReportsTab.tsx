@@ -33,6 +33,7 @@ import {
   uploadAdminFile,
 } from "./adminStyles";
 import { AdminConfirmDialog, AdminPageHeader } from "./AdminUI";
+import { safeHref } from "@/lib/sanitize";
 
 export const ReportsTab: React.FC = () => {
   const { reports, addReport, updateReport, deleteReport } = useCMS();
@@ -55,8 +56,8 @@ export const ReportsTab: React.FC = () => {
     setTitle("");
     setYear("2025-2026");
     setCategory("Annual Impact");
-    setFileUrl("/suhrid-impact-report.xlsx");
-    setFileSize("1.2 MB");
+    setFileUrl("");
+    setFileSize("");
     setDescription("");
     setShowUrlBox(false);
     setIsModalOpen(true);
@@ -76,6 +77,7 @@ export const ReportsTab: React.FC = () => {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     setIsUploading(true);
@@ -90,31 +92,32 @@ export const ReportsTab: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !fileUrl.trim()) {
-      toast.error("Please add a Document Title and upload a file");
+    const cleanedUrl = safeHref(fileUrl, { allowHash: false, fallback: "" });
+    if (!title.trim() || !cleanedUrl) {
+      toast.error("Please add a Document Title and upload a file or paste a valid https:// or /... link");
       return;
     }
 
-    if (editingReport) {
-      await updateReport(editingReport.id, {
-        title: title.trim(),
-        year: year.trim(),
-        category,
-        fileUrl: fileUrl.trim(),
-        fileSize: fileSize.trim(),
-        description: description.trim(),
-      });
-    } else {
-      await addReport({
-        title: title.trim(),
-        year: year.trim(),
-        category,
-        fileUrl: fileUrl.trim(),
-        fileSize: fileSize.trim(),
-        description: description.trim(),
-      });
+    const ok = editingReport
+      ? await updateReport(editingReport.id, {
+          title: title.trim(),
+          year: year.trim(),
+          category,
+          fileUrl: cleanedUrl,
+          fileSize: fileSize.trim(),
+          description: description.trim(),
+        })
+      : await addReport({
+          title: title.trim(),
+          year: year.trim(),
+          category,
+          fileUrl: cleanedUrl,
+          fileSize: fileSize.trim(),
+          description: description.trim(),
+        });
+    if (ok) {
+      setIsModalOpen(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = async () => {
@@ -176,7 +179,7 @@ export const ReportsTab: React.FC = () => {
 
               <div className="flex items-center gap-1.5">
                 <a
-                  href={report.fileUrl}
+                  href={safeHref(report.fileUrl, { allowHash: false, fallback: "#" })}
                   download
                   target="_blank"
                   rel="noopener noreferrer"

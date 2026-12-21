@@ -6,21 +6,32 @@ import { Textarea } from "@/components/ui/textarea";
 import { Mail, Phone, MapPin, Clock, Send, Globe, MessageSquare } from "lucide-react";
 import { HeroSection } from "@/components/sections/HeroSection";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useCMS } from "@/context/CMSContext";
+import { formatWhatsAppUrl, safeEmbedUrl } from "@/lib/sanitize";
 
 const Contact = () => {
   const { addInquiry, siteSettings, siteContent } = useCMS();
+  const [searchParams] = useSearchParams();
   const cp = siteContent.contactPage;
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    subject: "",
+    subject: searchParams.get("topic") || "",
     message: ""
   });
+  const [honeypot, setHoneypot] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const topic = searchParams.get("topic");
+    if (topic) {
+      setFormData((prev) => ({ ...prev, subject: topic }));
+    }
+  }, [searchParams]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -28,6 +39,10 @@ const Contact = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot.trim()) {
+      toast.success("Message sent successfully! Our team will get back to you soon.");
+      return;
+    }
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
       toast.error("Please fill in your name, email, and message.");
       return;
@@ -71,7 +86,7 @@ const Contact = () => {
     {
       icon: Phone,
       title: "Connect",
-      lines: [siteSettings.contactPhone || "+91 98765 43210"],
+      lines: [siteSettings.contactPhone || "+91 97327 34055"],
       color: "bg-secondary/5 text-secondary"
     },
     {
@@ -118,6 +133,17 @@ const Contact = () => {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-8 md:space-y-10">
+                  <div className="hidden" aria-hidden="true">
+                    <label htmlFor="contact-website">Leave empty</label>
+                    <input
+                      id="contact-website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
                   <div className="grid md:grid-cols-2 gap-8 md:gap-10">
                     <div className="space-y-3 md:space-y-4">
                       <label className="text-[10px] font-black uppercase tracking-widest text-secondary/40 ml-4">Full Name</label>
@@ -214,12 +240,26 @@ const Contact = () => {
 
                     <div className="pt-10 border-t border-white/5">
                       <div className="flex gap-4">
-                        <button className="p-4 rounded-full bg-white/5 hover:bg-primary transition-all text-white/40 hover:text-white">
+                        <Link
+                          to="/centers"
+                          aria-label="Explore our centers"
+                          title="Explore our centers"
+                          className="p-4 rounded-full bg-white/5 hover:bg-primary transition-all text-white/60 hover:text-white inline-flex items-center justify-center"
+                        >
                           <Globe size={20} />
-                        </button>
-                        <button className="p-4 rounded-full bg-white/5 hover:bg-primary transition-all text-white/40 hover:text-white">
-                          <MessageSquare size={20} />
-                        </button>
+                        </Link>
+                        {formatWhatsAppUrl(siteSettings.whatsapp) && (
+                          <a
+                            href={formatWhatsAppUrl(siteSettings.whatsapp)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Message us on WhatsApp"
+                            title="Message us on WhatsApp"
+                            className="p-4 rounded-full bg-white/5 hover:bg-primary transition-all text-white/60 hover:text-white inline-flex items-center justify-center"
+                          >
+                            <MessageSquare size={20} />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -257,24 +297,26 @@ const Contact = () => {
           </div>
         </section>
 
-        {/* Map Placeholder */}
-        <section className="py-20 md:py-40">
-          <div className="container mx-auto px-6 md:px-10">
-            <div className="relative aspect-square md:aspect-[21/9] rounded-[2.5rem] md:rounded-[4rem] overflow-hidden group shadow-2xl ring-1 ring-secondary/5">
-              <iframe
-                src={cp.mapEmbedUrl}
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="SUHRID Main Office Location"
-                className="block grayscaleContrast hover:grayscale-0 transition-all duration-1000 grayscale-[0.5]"
-              />
+        {/* Map Embed */}
+        {safeEmbedUrl(cp.mapEmbedUrl) && (
+          <section className="py-20 md:py-40">
+            <div className="container mx-auto px-6 md:px-10">
+              <div className="relative aspect-square md:aspect-[21/9] rounded-[2.5rem] md:rounded-[4rem] overflow-hidden group shadow-2xl ring-1 ring-secondary/5">
+                <iframe
+                  src={safeEmbedUrl(cp.mapEmbedUrl)!}
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  title="SUHRID Main Office Location"
+                  className="block grayscaleContrast hover:grayscale-0 transition-all duration-1000 grayscale-[0.5]"
+                />
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       <Footer />

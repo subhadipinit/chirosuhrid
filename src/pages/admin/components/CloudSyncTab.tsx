@@ -43,13 +43,14 @@ export const CloudSyncTab: React.FC = () => {
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const content = event.target?.result as string;
       if (content) {
-        importDataJSON(content);
+        await importDataJSON(content);
       }
     };
     reader.readAsText(file);
@@ -199,8 +200,8 @@ export const CloudSyncTab: React.FC = () => {
         title="Reset Website to Sample Content?"
         description="Are you sure? This will clear your custom edits on this device and restore the original sample stories, photos, and settings."
         confirmLabel="Yes, Reset Content"
-        onConfirm={() => {
-          resetToDefaults();
+        onConfirm={async () => {
+          await resetToDefaults();
           setShowResetModal(false);
         }}
       />

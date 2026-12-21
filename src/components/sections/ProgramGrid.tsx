@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import { Program } from "@/data/programs";
+import { safeHref } from "@/lib/sanitize";
 
 interface ProgramGridProps {
   eyebrow?: string;
@@ -49,7 +50,7 @@ export const ProgramGrid = ({
         <div className="flex items-center gap-3">
           <div className="h-[1px] w-8 bg-primary transition-all duration-500 group-hover:w-12" />
           <Button variant="link" className="p-0 text-[11px] font-black uppercase tracking-[0.2em] text-secondary group-hover:text-primary transition-all" asChild>
-            <Link to={program.href || "#"}>
+            <Link to={safeHref(program.href, { fallback: "/programs" })}>
               Explore Program
             </Link>
           </Button>

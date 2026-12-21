@@ -28,6 +28,7 @@ import {
   uploadAdminFile,
 } from "./adminStyles";
 import { AdminPageHeader, AdminPageLinkSelect } from "./AdminUI";
+import { safeAssetUrl, safeHref } from "@/lib/sanitize";
 
 export const SettingsTab: React.FC = () => {
   const { siteSettings, updateSiteSettings, siteContent, updateSiteContent } = useCMS();
@@ -40,6 +41,7 @@ export const SettingsTab: React.FC = () => {
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingFavicon, setIsUploadingFavicon] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [faviconError, setFaviconError] = useState(false);
 
   useEffect(() => {
     if (!isDirty) {
@@ -68,6 +70,7 @@ export const SettingsTab: React.FC = () => {
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setIsUploadingLogo(true);
     const res = await uploadAdminFile(file, "image");
@@ -77,15 +80,20 @@ export const SettingsTab: React.FC = () => {
 
   const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setIsUploadingFavicon(true);
     const res = await uploadAdminFile(file, "image");
     setIsUploadingFavicon(false);
-    if (res?.url) handleChange("siteFavicon", res.url);
+    if (res?.url) {
+      setFaviconError(false);
+      handleChange("siteFavicon", res.url);
+    }
   };
 
   const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setIsUploading(true);
     const res = await uploadAdminFile(file, "image");
@@ -96,24 +104,28 @@ export const SettingsTab: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    await updateSiteSettings(formData);
-    if (isSocialDirty) {
-      await updateSiteContent({
-        ...siteContent,
-        chrome: {
-          ...siteContent.chrome,
-          socialLinks: {
-            facebook: socialLinks.facebook.trim(),
-            instagram: socialLinks.instagram.trim(),
-            linkedin: socialLinks.linkedin.trim(),
-            twitter: socialLinks.twitter.trim(),
+    try {
+      const settingsOk = await updateSiteSettings(formData);
+      let socialOk = true;
+      if (isSocialDirty) {
+        socialOk = await updateSiteContent({
+          ...siteContent,
+          chrome: {
+            ...siteContent.chrome,
+            socialLinks: {
+              facebook: safeHref(socialLinks.facebook, { allowHash: false, fallback: "" }),
+              instagram: safeHref(socialLinks.instagram, { allowHash: false, fallback: "" }),
+              linkedin: safeHref(socialLinks.linkedin, { allowHash: false, fallback: "" }),
+              twitter: safeHref(socialLinks.twitter, { allowHash: false, fallback: "" }),
+            },
           },
-        },
-      });
+        });
+      }
+      if (settingsOk) setIsDirty(false);
+      if (socialOk) setIsSocialDirty(false);
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
-    setIsDirty(false);
-    setIsSocialDirty(false);
   };
 
   return (
@@ -198,14 +210,12 @@ export const SettingsTab: React.FC = () => {
                 </Label>
                 <div className="p-3.5 bg-slate-100 rounded-xl border border-slate-200">
                   <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white rounded-lg border border-slate-200 shadow-sm max-w-full">
-                    {formData.siteFavicon ? (
+                    {formData.siteFavicon && !faviconError ? (
                       <img
-                        src={formData.siteFavicon}
+                        src={safeAssetUrl(formData.siteFavicon, { allowImageDataUrl: true, fallback: "/logo.png" })}
                         alt="Website icon"
                         className="w-4 h-4 object-contain shrink-0"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/favicon.ico";
-                        }}
+                        onError={() => setFaviconError(true)}
                       />
                     ) : (
                       <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -323,14 +333,12 @@ export const SettingsTab: React.FC = () => {
 
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                    {formData.siteFavicon ? (
+                    {formData.siteFavicon && !faviconError ? (
                       <img
-                        src={formData.siteFavicon}
+                        src={safeAssetUrl(formData.siteFavicon, { allowImageDataUrl: true, fallback: "/logo.png" })}
                         alt="Tab icon preview"
                         className="w-6 h-6 object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/favicon.ico";
-                        }}
+                        onError={() => setFaviconError(true)}
                       />
                     ) : (
                       <Globe className="w-4 h-4 text-slate-400" />
@@ -475,27 +483,28 @@ export const SettingsTab: React.FC = () => {
                 </Label>
                 <Input
                   value={formData.upiId}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    handleChange("upiId", val);
-                    if (formData.upiQrImage.includes("api.qrserver.com")) {
-                      handleChange(
-                        "upiQrImage",
-                        `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=${encodeURIComponent(
-                          val
-                        )}&pn=CHIROSUHRID%20FOUNDATION&cu=INR`
-                      );
-                    }
-                  }}
+                  onChange={(e) => handleChange("upiId", e.target.value)}
                   placeholder="suhrid@sbi"
                   className={ADMIN_INPUT_CLS}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-secondary block">
-                  QR Code Image
-                </Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-sm font-medium text-secondary block">
+                    Custom QR Code Image (Optional)
+                  </Label>
+                  {formData.upiQrImage && (
+                    <button
+                      type="button"
+                      onClick={() => handleChange("upiQrImage", "")}
+                      className="text-xs text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 font-medium"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Use Auto QR
+                    </button>
+                  )}
+                </div>
                 <label className="w-full h-10 px-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-primary-dark font-medium text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
                   <UploadCloud
                     className={`w-4 h-4 stroke-[1.8] ${isUploading ? "animate-bounce" : ""}`}
@@ -503,12 +512,17 @@ export const SettingsTab: React.FC = () => {
                   <span>{isUploading ? "Uploading QR..." : "Upload Custom QR Photo"}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleQrUpload}
                     className="hidden"
                     disabled={isUploading}
                   />
                 </label>
+                {!formData.upiQrImage && (
+                  <p className="text-xs text-slate-500">
+                    When no custom QR image is uploaded, the Donate page automatically generates a dynamic UPI QR code from your UPI ID and chosen amount.
+                  </p>
+                )}
               </div>
 
               {formData.upiQrImage && (
@@ -699,7 +713,7 @@ export const SettingsTab: React.FC = () => {
                 />
                 {socialLinks.facebook && (
                   <a
-                    href={socialLinks.facebook}
+                    href={safeHref(socialLinks.facebook, { allowHash: false })}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open Facebook link"
@@ -726,7 +740,7 @@ export const SettingsTab: React.FC = () => {
                 />
                 {socialLinks.instagram && (
                   <a
-                    href={socialLinks.instagram}
+                    href={safeHref(socialLinks.instagram, { allowHash: false })}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open Instagram link"
@@ -753,7 +767,7 @@ export const SettingsTab: React.FC = () => {
                 />
                 {socialLinks.linkedin && (
                   <a
-                    href={socialLinks.linkedin}
+                    href={safeHref(socialLinks.linkedin, { allowHash: false })}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open LinkedIn link"
@@ -780,7 +794,7 @@ export const SettingsTab: React.FC = () => {
                 />
                 {socialLinks.twitter && (
                   <a
-                    href={socialLinks.twitter}
+                    href={safeHref(socialLinks.twitter, { allowHash: false })}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open X link"

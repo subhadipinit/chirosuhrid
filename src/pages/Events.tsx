@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { useCMS, CommunityEvent } from "@/context/CMSContext";
+import { formatWhatsAppUrl, safeHref, sanitizeTel } from "@/lib/sanitize";
 import {
   Calendar,
   Clock,
@@ -44,7 +45,17 @@ export const Events: React.FC = () => {
   const [rsvpPhone, setRsvpPhone] = useState("");
   const [rsvpEmail, setRsvpEmail] = useState("");
   const [rsvpNotes, setRsvpNotes] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [isSubmittingRsvp, setIsSubmittingRsvp] = useState(false);
+
+  useEffect(() => {
+    if (!selectedEventForRsvp) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedEventForRsvp(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedEventForRsvp]);
 
   // Filtered Events
   const filteredEvents = useMemo(() => {
@@ -68,6 +79,11 @@ export const Events: React.FC = () => {
 
   const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot.trim()) {
+      toast.success("Thank you! Your registration has been received. Our coordinator will contact you.");
+      setSelectedEventForRsvp(null);
+      return;
+    }
     if (!rsvpName.trim() || !rsvpPhone.trim()) {
       toast.error("Please provide your name and phone number");
       return;
@@ -134,7 +150,7 @@ export const Events: React.FC = () => {
                   <ArrowRight className="w-4 h-4" />
                 </a>
                 <Link
-                  to={ep.secondaryBtnHref}
+                  to={safeHref(ep.secondaryBtnHref, { fallback: "/contact" })}
                   className="px-8 py-4 rounded-full bg-white text-secondary font-black text-xs uppercase tracking-widest hover:bg-stone-100 transition-all border border-secondary/10 shadow-sm"
                 >
                   {ep.secondaryBtnText}
@@ -203,7 +219,7 @@ export const Events: React.FC = () => {
                             <p className="font-bold">
                               {featuredEvent.coordinatorName ? `${featuredEvent.coordinatorName} — ` : ""}
                               <a
-                                href={`tel:${featuredEvent.coordinatorContact}`}
+                                href={`tel:${sanitizeTel(featuredEvent.coordinatorContact)}`}
                                 className="text-primary hover:underline"
                               >
                                 {featuredEvent.coordinatorContact}
@@ -223,11 +239,11 @@ export const Events: React.FC = () => {
                         Volunteer / Attend this Camp
                       </Button>
 
-                      {featuredEvent.coordinatorContact && (
+                      {featuredEvent.coordinatorContact && formatWhatsAppUrl(featuredEvent.coordinatorContact) && (
                         <a
-                          href={`https://wa.me/${featuredEvent.coordinatorContact.replace(/[^0-9]/g, "")}`}
+                          href={formatWhatsAppUrl(featuredEvent.coordinatorContact)!}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="px-6 py-4 rounded-full bg-emerald-600/30 hover:bg-emerald-600 text-white border border-emerald-500/40 font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2"
                         >
                           <MessageCircle className="w-4 h-4 text-emerald-400" />
@@ -420,7 +436,7 @@ export const Events: React.FC = () => {
                               <span>
                                 {event.coordinatorName ? `${event.coordinatorName}: ` : "Helpdesk: "}
                                 <a
-                                  href={`tel:${event.coordinatorContact}`}
+                                  href={`tel:${sanitizeTel(event.coordinatorContact)}`}
                                   className="font-bold text-secondary hover:text-primary transition-colors"
                                 >
                                   {event.coordinatorContact}
@@ -442,13 +458,14 @@ export const Events: React.FC = () => {
                         Participate / Register &rarr;
                       </Button>
 
-                      {event.coordinatorContact && (
+                      {event.coordinatorContact && formatWhatsAppUrl(event.coordinatorContact) && (
                         <a
-                          href={`https://wa.me/${event.coordinatorContact.replace(/[^0-9]/g, "")}`}
+                          href={formatWhatsAppUrl(event.coordinatorContact)!}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-700 hover:bg-emerald-200 flex items-center justify-center transition-colors"
                           title="Chat with Coordinator on WhatsApp"
+                          aria-label="Chat with Coordinator on WhatsApp"
                         >
                           <MessageCircle className="w-4 h-4" />
                         </a>
@@ -480,13 +497,13 @@ export const Events: React.FC = () => {
                     className="bg-secondary text-white hover:bg-black rounded-full px-10 py-7 h-auto font-black uppercase tracking-widest text-xs shadow-xl"
                     asChild
                   >
-                    <Link to={ep.ctaPrimaryHref}>{ep.ctaPrimaryText}</Link>
+                    <Link to={safeHref(ep.ctaPrimaryHref, { fallback: "/volunteer" })}>{ep.ctaPrimaryText}</Link>
                   </Button>
                   <Button
                     className="bg-white/20 hover:bg-white/30 text-white rounded-full px-10 py-7 h-auto font-black uppercase tracking-widest text-xs border border-white/30"
                     asChild
                   >
-                    <Link to={ep.ctaSecondaryHref}>{ep.ctaSecondaryText}</Link>
+                    <Link to={safeHref(ep.ctaSecondaryHref, { fallback: "/contact" })}>{ep.ctaSecondaryText}</Link>
                   </Button>
                 </div>
               </div>
@@ -497,10 +514,21 @@ export const Events: React.FC = () => {
 
       {/* Volunteer / Attend Modal */}
       {selectedEventForRsvp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-5xl max-w-lg w-full p-8 shadow-2xl border border-secondary/10 relative max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rsvp-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setSelectedEventForRsvp(null)}
+        >
+          <div
+            className="bg-white rounded-5xl max-w-lg w-full p-8 shadow-2xl border border-secondary/10 relative max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
+              type="button"
               onClick={() => setSelectedEventForRsvp(null)}
+              aria-label="Close registration modal"
               className="absolute top-6 right-6 p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-secondary transition-colors"
             >
               <X className="w-5 h-5" />
@@ -510,7 +538,7 @@ export const Events: React.FC = () => {
               <span className="px-3 py-1 rounded-full bg-primary/10 text-primary-dark font-black text-[10px] uppercase tracking-wider inline-block mb-3">
                 Event Registration
               </span>
-              <h3 className="text-2xl font-black tracking-tightest text-secondary">
+              <h3 id="rsvp-modal-title" className="text-2xl font-black tracking-tightest text-secondary">
                 {selectedEventForRsvp.title}
               </h3>
               <p className="text-xs text-secondary/60 mt-1">
@@ -519,6 +547,17 @@ export const Events: React.FC = () => {
             </div>
 
             <form onSubmit={handleRsvpSubmit} className="space-y-4">
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="rsvp-website">Leave empty</label>
+                <input
+                  id="rsvp-website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-secondary/70 mb-1.5">
                   Your Full Name *

@@ -295,7 +295,11 @@ export const DashboardOverviewTab: React.FC<DashboardOverviewTabProps> = ({
                 {inquiries.slice(0, 5).map((inq) => {
                   const statusInfo = STATUS_BADGE_MAP[inq.status] || STATUS_BADGE_MAP.new;
                   const typeLabel =
-                    inq.type === "volunteer" ? "Volunteer" : "Contact Message";
+                    inq.type === "volunteer"
+                      ? "Volunteer"
+                      : inq.type === "donation_pledge"
+                      ? "Donation Pledge"
+                      : "Contact Message";
                   const messagePreview =
                     inq.type === "volunteer"
                       ? (inq.data?.note as string) ||

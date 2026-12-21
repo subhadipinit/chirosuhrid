@@ -21,6 +21,7 @@ import { StatsSection } from "@/components/sections/StatsSection";
 import { ProgramGrid } from "@/components/sections/ProgramGrid";
 import { resolveIcon } from "@/lib/icons";
 import { useCMS } from "@/context/CMSContext";
+import { safeHref, sanitizeTel } from "@/lib/sanitize";
 
 const Index: React.FC = () => {
   const { programs, impactStats, stories, homepageHero, events, centers, siteContent } = useCMS();
@@ -59,6 +60,7 @@ const Index: React.FC = () => {
           title={heroTitle}
           description={homepageHero.description}
           image={homepageHero.image}
+          alt={`${homepageHero.highlightWord || ""} ${homepageHero.title || "Chirosuhrid"}`.trim()}
           layout="split"
           primaryActionText={homepageHero.primaryActionText || "Join the Movement"}
           primaryActionHref={homepageHero.primaryActionHref || "/volunteer"}
@@ -198,9 +200,9 @@ const Index: React.FC = () => {
                         Visit Center Details
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
-                      {center.contact?.phone && (
+                      {center.contact?.phone && sanitizeTel(center.contact.phone) && (
                         <a
-                          href={`tel:${center.contact.phone}`}
+                          href={`tel:${sanitizeTel(center.contact.phone)}`}
                           className="text-xs font-bold text-secondary/60 hover:text-primary transition-colors flex items-center gap-1"
                         >
                           <Phone className="w-3.5 h-3.5 text-primary" />
@@ -394,8 +396,8 @@ const Index: React.FC = () => {
                     </div>
 
                     <div className="p-6 px-8 bg-[#F9FAFB] border-t border-secondary/5 flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-secondary/50">
-                        {evt.centerName || "Midnapore Center"}
+                      <span className="text-[11px] font-bold text-secondary/50 truncate max-w-[65%]">
+                        {evt.centerName || evt.location}
                       </span>
 
                       <Link
@@ -433,7 +435,7 @@ const Index: React.FC = () => {
                 className="px-10 py-7 bg-primary hover:bg-primary-dark text-white rounded-full font-black uppercase tracking-widest text-[12px] shadow-xl shadow-primary/20 transition-all hover:scale-105"
                 asChild
               >
-                <Link to={h.ctaPrimaryHref || "/donate"}>{h.ctaPrimaryText} &rarr;</Link>
+                <Link to={safeHref(h.ctaPrimaryHref, { fallback: "/donate" })}>{h.ctaPrimaryText} &rarr;</Link>
               </Button>
               <Button
                 variant="outline"
@@ -441,7 +443,7 @@ const Index: React.FC = () => {
                 className="px-10 py-7 border-2 border-white/20 text-white hover:bg-white/10 rounded-full font-black uppercase tracking-widest text-[12px] transition-all"
                 asChild
               >
-                <Link to={h.ctaSecondaryHref || "/volunteer"}>{h.ctaSecondaryText}</Link>
+                <Link to={safeHref(h.ctaSecondaryHref, { fallback: "/volunteer" })}>{h.ctaSecondaryText}</Link>
               </Button>
             </div>
           </div>

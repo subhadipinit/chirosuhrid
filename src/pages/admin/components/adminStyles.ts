@@ -31,29 +31,16 @@ export async function uploadAdminFile(
       ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
-  const uploadedUrl = await uploadMediaToSupabase(file);
-  if (uploadedUrl) {
+  const { url, error } = await uploadMediaToSupabase(file, kind);
+  if (url) {
     toast.success(kind === "image" ? "Photo uploaded" : "Document uploaded");
-    return { url: uploadedUrl, sizeLabel };
+    return { url, sizeLabel };
   }
 
-  if (kind === "document") {
-    const localUrl = URL.createObjectURL(file);
-    toast.info("Document ready to save");
-    return { url: localUrl, sizeLabel };
-  }
-
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        toast.info("Photo loaded from your device");
-        resolve({ url: reader.result, sizeLabel });
-      } else {
-        resolve(null);
-      }
-    };
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
+  toast.error(kind === "image" ? "Photo upload failed" : "Document upload failed", {
+    description:
+      error ||
+      "Cloud storage upload is unavailable. Paste a hosted https:// URL instead.",
   });
+  return null;
 }

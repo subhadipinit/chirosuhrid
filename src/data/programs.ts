@@ -1,14 +1,7 @@
 import { Users, GraduationCap, Heart, Utensils, MessageCircle, ShoppingBag, Briefcase } from "lucide-react";
-import educationImage from "@/assets/education-program.jpg";
-import healthImage from "@/assets/health-program.jpg";
-import livelihoodsImage from "@/assets/livelihoods-program.jpg";
-import foodImage from "@/assets/food-program.jpg";
-import counsellingImage from "@/assets/counselling-program.jpg";
-import scholarshipImage from "@/assets/scholarship-program.jpg";
-import marketplaceImage from "@/assets/marketplace-program.jpg";
 import sugyanHero from "@/assets/sugyan-hero.png";
-import yuvasammelanImage from "@/assets/yuvasammelan.jpeg";
-import pathachakraImage from "@/assets/PATHACHAKRA.jpeg";
+import yuvasammelanImage from "@/assets/nasra.jpeg";
+import pathachakraImage from "@/assets/gama.jpeg";
 import smaranMananImage from "@/assets/SMARAN MANAN.jpeg";
 
 
@@ -61,6 +54,7 @@ export const allPrograms: Program[] = [
     href: "/programs#SWANIRBHAR"
   },
   {
+    id: "yuva-sammelan",
     title: "YUVA SAMMELAN",
     description: "Youth orientation sessions aimed at developing emotional resilience and collective action.",
     tag: "Youth",
@@ -68,6 +62,7 @@ export const allPrograms: Program[] = [
     href: "/volunteer"
   },
   {
+    id: "pathachakra",
     title: "PATHACHAKRA",
     description: "Study circles fostering intellectual growth and social awareness among students.",
     tag: "Intellectual",
@@ -75,6 +70,7 @@ export const allPrograms: Program[] = [
     href: "/volunteer"
   },
   {
+    id: "smaran-manan",
     title: "SMARAN MANAN",
     description: "Cultural preservation initiatives focusing on local traditions and heritage.",
     tag: "Culture",
@@ -111,7 +107,7 @@ export const programsData = {
       image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
     },
     {
-      id: "SUHRID SWANIRBHAR",
+      id: "SWANIRBHAR",
       title: "SUHRID SWANIRBHAR",
       label: "SKILLS",
       metric: "Multiple Artisans",

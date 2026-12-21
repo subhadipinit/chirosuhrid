@@ -375,7 +375,7 @@ export const EventsStoriesGalleryPanel: React.FC<PanelProps> = ({
 
       <PageSectionCard
         title="3. Photo Gallery Page Banner"
-        description="Hero photo, title, and archive caption on the Photo Gallery page"
+        description="Hero title, description, fallback banner photo, and archive caption on the Photo Gallery page (pick custom header slideshow photos in Photo Gallery)"
       >
         <BannerEditor
           value={gl.hero}

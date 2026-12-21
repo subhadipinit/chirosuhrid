@@ -77,9 +77,12 @@ export const WebsitePagesTab: React.FC = () => {
 
   const handleSave = async () => {
     setIsSaving(true);
-    await updateSiteContent(draft);
-    setIsSaving(false);
-    setIsDirty(false);
+    try {
+      const ok = await updateSiteContent(draft);
+      if (ok) setIsDirty(false);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleResetCurrentPage = async () => {
@@ -100,9 +103,11 @@ export const WebsitePagesTab: React.FC = () => {
     if (selectedPage === "contact") next.contactPage = defaultSiteContent.contactPage;
     if (selectedPage === "chrome") next.chrome = defaultSiteContent.chrome;
 
-    setDraft(next);
-    await updateSiteContent(next);
-    setIsDirty(false);
+    const ok = await updateSiteContent(next);
+    if (ok) {
+      setDraft(next);
+      setIsDirty(false);
+    }
     setShowResetModal(false);
   };
 

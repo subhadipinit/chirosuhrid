@@ -221,59 +221,38 @@ export const CentersTab: React.FC = () => {
         }
       : undefined;
 
+    let ok = false;
     if (editingCenter) {
-      await updateCenter(editingCenter.id, {
+      ok = await updateCenter(editingCenter.id, {
         name: name.trim(),
         location: location.trim(),
         beneficiaries: beneficiaries.trim(),
         description: description.trim(),
         longDescription: cleanedLong.length > 0 ? cleanedLong : [description.trim()],
         image: image.trim(),
-        programs: builtPrograms.length > 0 ? builtPrograms : editingCenter.programs,
-        stats: builtStats.length > 0 ? builtStats : editingCenter.stats,
+        programs: builtPrograms,
+        stats: builtStats,
         gallery: cleanedGallery,
         contact: {
           ...editingCenter.contact,
-          address: address.trim() || editingCenter.contact?.address || location,
-          phone: phone.trim() || editingCenter.contact?.phone || "",
-          email: email.trim() || editingCenter.contact?.email || "",
-          hours: cleanedHours.length > 0 ? cleanedHours : editingCenter.contact?.hours || [],
+          address: address.trim() || location.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          hours: cleanedHours,
         },
         ...(successStory ? { successStory } : { successStory: undefined }),
       });
     } else {
-      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || `center-${Date.now()}`;
       const newCenter: Center = {
-        id: slug || `center-${Date.now()}`,
+        id: slug,
         name: name.trim(),
         location: location.trim(),
         description: description.trim(),
         longDescription: cleanedLong.length > 0 ? cleanedLong : [description.trim()],
         beneficiaries: beneficiaries.trim() || "100+",
-        programs:
-          builtPrograms.length > 0
-            ? builtPrograms
-            : [
-                {
-                  title: "SUGYAN Coaching",
-                  description: "Free study coaching and academic mentorship.",
-                  icon: BookOpen,
-                  iconName: "BookOpen",
-                  timing: "Mon - Sat | 4 PM - 7 PM",
-                },
-              ],
-        stats:
-          builtStats.length > 0
-            ? builtStats
-            : [
-                {
-                  label: "Direct Beneficiaries",
-                  value: beneficiaries.trim() || "100+",
-                  icon: Users,
-                  iconName: "Users",
-                },
-                { label: "Mentors Active", value: "8+", icon: Target, iconName: "Target" },
-              ],
+        programs: builtPrograms,
+        stats: builtStats,
         gallery:
           cleanedGallery.length > 0
             ? cleanedGallery
@@ -293,12 +272,14 @@ export const CentersTab: React.FC = () => {
               : [{ days: "Monday - Saturday", time: "9:00 AM - 6:00 PM" }],
         },
         image: image.trim(),
-        route: `/centers#${slug}`,
+        route: `/centers/${slug}`,
         ...(successStory ? { successStory } : {}),
       };
-      await addCenter(newCenter);
+      ok = await addCenter(newCenter);
     }
-    setIsModalOpen(false);
+    if (ok) {
+      setIsModalOpen(false);
+    }
   };
 
   const handleConfirmDelete = async () => {

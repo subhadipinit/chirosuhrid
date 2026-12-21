@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { impactStatsData } from "@/data/impact-stats";
 import { useCMS } from "@/context/CMSContext";
 import { resolveIcon } from "@/lib/icons";
+import { safeHref } from "@/lib/sanitize";
 
 const Impact = () => {
   const { reports, impactStats, siteContent } = useCMS();
@@ -133,7 +134,9 @@ const Impact = () => {
 
                {/* Downloadable Reports Grid */}
                <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-                 {reports.map((report) => (
+                 {reports.map((report) => {
+                   const downloadUrl = safeHref(report.fileUrl, { allowHash: false, fallback: "" });
+                   return (
                    <div
                      key={report.id}
                      className="bg-white/5 border border-white/10 rounded-4xl p-6 flex flex-col justify-between hover:bg-white/10 transition-all group"
@@ -155,19 +158,26 @@ const Impact = () => {
 
                      <div className="pt-4 border-t border-white/10 flex items-center justify-between">
                        <span className="text-[10px] font-mono text-white/40">{report.fileSize || "PDF"}</span>
-                       <Button
-                         size="sm"
-                         className="bg-primary hover:bg-primary-dark text-white rounded-full px-5 py-2 h-auto font-black uppercase tracking-widest text-[9px] gap-1.5 transition-all"
-                         asChild
-                       >
-                         <a href={report.fileUrl} download target="_blank" rel="noopener noreferrer">
-                           <Download size={13} />
-                           Download
-                         </a>
-                       </Button>
+                       {downloadUrl ? (
+                         <Button
+                           size="sm"
+                           className="bg-primary hover:bg-primary-dark text-white rounded-full px-5 py-2 h-auto font-black uppercase tracking-widest text-[9px] gap-1.5 transition-all"
+                           asChild
+                         >
+                           <a href={downloadUrl} download target="_blank" rel="noopener noreferrer">
+                             <Download size={13} />
+                             Download
+                           </a>
+                         </Button>
+                       ) : (
+                         <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">
+                           Available on Request
+                         </span>
+                       )}
                      </div>
                    </div>
-                 ))}
+                   );
+                 })}
                </div>
             </div>
           </div>

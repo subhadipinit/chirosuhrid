@@ -73,26 +73,28 @@ export const ProgramsTab: React.FC = () => {
       return;
     }
 
-    if (editingProgram && editingProgram.id) {
-      await updateProgram(editingProgram.id, {
-        title: title.trim(),
-        label: label.trim(),
-        metric: metric.trim(),
-        description: description.trim(),
-        image: image.trim(),
-        href: href.trim(),
-      });
-    } else {
-      await addProgram({
-        title: title.trim(),
-        label: label.trim(),
-        metric: metric.trim(),
-        description: description.trim(),
-        image: image.trim(),
-        href: href.trim(),
-      });
+    const ok =
+      editingProgram && editingProgram.id
+        ? await updateProgram(editingProgram.id, {
+            title: title.trim(),
+            label: label.trim(),
+            metric: metric.trim(),
+            description: description.trim(),
+            image: image.trim(),
+            href: href.trim(),
+            ...(editingProgram.tag ? { tag: editingProgram.tag } : {}),
+          })
+        : await addProgram({
+            title: title.trim(),
+            label: label.trim(),
+            metric: metric.trim(),
+            description: description.trim(),
+            image: image.trim(),
+            href: href.trim(),
+          });
+    if (ok) {
+      setIsModalOpen(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = async () => {

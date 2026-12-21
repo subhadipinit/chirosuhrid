@@ -3,6 +3,13 @@ import { Link } from "react-router-dom";
 import { Facebook, Instagram, Linkedin, ArrowUpRight } from "lucide-react";
 import { XLogo } from "@/components/icons/XLogo";
 import { useCMS } from "@/context/CMSContext";
+import {
+  formatWhatsAppUrl,
+  safeAssetUrl,
+  safeHref,
+  sanitizeEmailAddress,
+  sanitizeTel,
+} from "@/lib/sanitize";
 
 export const Footer: React.FC = () => {
   const { siteSettings, siteContent, programs } = useCMS();
@@ -13,11 +20,16 @@ export const Footer: React.FC = () => {
   const address = siteSettings.address || "Midnapore & Kolkata, West Bengal, India";
 
   const socialItems = [
-    { Icon: Facebook, label: "Facebook", href: ch.socialLinks.facebook },
-    { Icon: Instagram, label: "Instagram", href: ch.socialLinks.instagram },
-    { Icon: Linkedin, label: "LinkedIn", href: ch.socialLinks.linkedin },
-    { Icon: XLogo, label: "X", href: ch.socialLinks.twitter },
+    { Icon: Facebook, label: "Facebook", href: safeHref(ch.socialLinks.facebook, { allowHash: false, fallback: "" }) },
+    { Icon: Instagram, label: "Instagram", href: safeHref(ch.socialLinks.instagram, { allowHash: false, fallback: "" }) },
+    { Icon: Linkedin, label: "LinkedIn", href: safeHref(ch.socialLinks.linkedin, { allowHash: false, fallback: "" }) },
+    { Icon: XLogo, label: "X", href: safeHref(ch.socialLinks.twitter, { allowHash: false, fallback: "" }) },
   ].filter((item) => Boolean(item.href));
+
+  const logoSrc = safeAssetUrl(siteSettings.siteLogo, { allowImageDataUrl: true, fallback: "/logo.png" }) || "/logo.png";
+  const whatsappHref = formatWhatsAppUrl(siteSettings.whatsapp);
+  const safeEmail = sanitizeEmailAddress(contactEmail);
+  const safePhoneTel = sanitizeTel(contactPhone);
 
   return (
     <footer className="bg-[#0B121E] text-slate-300 border-t border-white/10">
@@ -27,7 +39,7 @@ export const Footer: React.FC = () => {
           <div className="lg:col-span-5 space-y-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
               <img
-                src={siteSettings.siteLogo || "/logo.png"}
+                src={logoSrc}
                 alt={siteName}
                 className="h-10 w-10 object-contain shrink-0"
               />
@@ -109,7 +121,7 @@ export const Footer: React.FC = () => {
                 {programs.slice(0, 4).map((prog, idx) => (
                   <li key={prog.id || idx}>
                     <Link
-                      to={prog.href || "/programs"}
+                      to={safeHref(prog.href, { fallback: "/programs" })}
                       className="hover:text-white transition-colors"
                     >
                       {prog.title}
@@ -139,20 +151,20 @@ export const Footer: React.FC = () => {
               <div className="space-y-2 text-sm text-slate-400">
                 <p className="leading-relaxed">{address}</p>
                 <a
-                  href={`mailto:${contactEmail}`}
+                  href={`mailto:${safeEmail}`}
                   className="block text-slate-200 hover:text-emerald-300 transition-colors truncate"
                 >
                   {contactEmail}
                 </a>
                 <a
-                  href={`tel:${contactPhone.replace(/[^0-9+]/g, "")}`}
+                  href={`tel:${safePhoneTel}`}
                   className="block hover:text-white transition-colors tabular-nums"
                 >
                   {contactPhone}
                 </a>
-                {siteSettings.whatsapp && (
+                {whatsappHref && (
                   <a
-                    href={`https://wa.me/${siteSettings.whatsapp.replace(/[^0-9]/g, "")}`}
+                    href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block text-xs text-emerald-400 hover:text-emerald-300 pt-0.5 transition-colors"

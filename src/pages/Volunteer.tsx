@@ -11,11 +11,11 @@ import {
   Sparkles
 } from "lucide-react";
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
+import { toast } from "sonner";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { useCMS } from "@/context/CMSContext";
 import { resolveIcon } from "@/lib/icons";
+import { sanitizeEmailAddress } from "@/lib/sanitize";
 import { 
   Select,
   SelectContent,
@@ -24,18 +24,37 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const volunteerSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
-  email: z.string().trim().email("Invalid email address").max(255, "Email must be less than 255 characters"),
-  phone: z.string().trim().min(10, "Phone number must be at least 10 digits").max(15, "Phone number must be less than 15 digits"),
-  location: z.string().trim().min(1, "Location is required").max(200, "Location must be less than 200 characters"),
-  interest: z.string().trim().min(1, "Please select an area of interest"),
-  availability: z.string().trim().min(1, "Please select your availability"),
-  message: z.string().trim().max(1000, "Message must be less than 1000 characters").optional(),
-});
+function validateVolunteerForm(formData: {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  interest: string;
+  availability: string;
+  message: string;
+}): string | null {
+  const name = formData.name.trim();
+  const email = formData.email.trim();
+  const phoneDigits = formData.phone.replace(/[^0-9]/g, "");
+  const location = formData.location.trim();
+
+  if (!name || name.length > 100) return "Please enter your name (up to 100 characters).";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
+    return "Please enter a valid email address.";
+  }
+  if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+    return "Phone number must contain 10 to 15 digits.";
+  }
+  if (!location || location.length > 200) return "Please enter your city or location.";
+  if (!formData.interest.trim()) return "Please select an area of interest.";
+  if (!formData.availability.trim()) return "Please select your availability.";
+  if (formData.message.trim().length > 1000) {
+    return "Message must be less than 1000 characters.";
+  }
+  return null;
+}
 
 const Volunteer = () => {
-  const { toast } = useToast();
   const { addInquiry, siteContent } = useCMS();
   const v = siteContent.volunteerPage;
   const [formData, setFormData] = useState({
@@ -47,15 +66,27 @@ const Volunteer = () => {
     availability: "",
     message: ""
   });
+  const [honeypot, setHoneypot] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot.trim()) {
+      toast.success("Application Received", {
+        description: "Thank you for joining the movement. We'll be in touch soon.",
+      });
+      return;
+    }
+
+    const validationError = validateVolunteerForm(formData);
+    if (validationError) {
+      toast.error("Check required fields", { description: validationError });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      volunteerSchema.parse(formData);
-      
       const cleanNote = formData.message?.trim() || "";
       const roleMap: Record<string, string> = {
         education: "Education Support",
@@ -82,18 +113,17 @@ const Volunteer = () => {
         },
       });
       
-      toast({
-        title: "Application Received",
+      toast.success("Application Received", {
         description: "Thank you for joining the movement. We'll be in touch soon.",
       });
 
       setFormData({
         name: "", email: "", phone: "", location: "", interest: "", availability: "", message: ""
       });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        toast({ title: "Check required fields", description: error.errors[0].message, variant: "destructive" });
-      }
+    } catch {
+      toast.error("Could not submit application", {
+        description: "Please check your connection and try again.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -226,7 +256,7 @@ const Volunteer = () => {
                       <div className="h-10 w-10 rounded-full bg-secondary text-white flex items-center justify-center font-black italic">!</div>
                       <p className="text-[10px] font-black uppercase tracking-[0.2em] text-secondary/40">{v.applyNote}</p>
                     </div>
-                    <a href={`mailto:${v.volunteerEmail}`} className="flex items-center gap-4 text-secondary/60 hover:text-primary transition-colors">
+                    <a href={`mailto:${sanitizeEmailAddress(v.volunteerEmail)}`} className="flex items-center gap-4 text-secondary/60 hover:text-primary transition-colors">
                       <Mail size={18} />
                       <span className="text-sm font-bold tracking-tight">{v.volunteerEmail}</span>
                     </a>
@@ -235,6 +265,17 @@ const Volunteer = () => {
 
                 <div className="lg:col-span-3">
                   <form onSubmit={handleSubmit} className="space-y-10 group">
+                    <div className="hidden" aria-hidden="true">
+                      <label htmlFor="volunteer-company">Leave empty</label>
+                      <input
+                        id="volunteer-company"
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                      />
+                    </div>
                     <div className="grid gap-8 md:grid-cols-2">
                       <div className="space-y-2 group/input">
                         <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-secondary/40 group-focus-within/input:text-primary transition-colors">Full Name</Label>
@@ -294,7 +335,7 @@ const Volunteer = () => {
                           onValueChange={(v) => handleSelectChange("interest", v)}
                           value={formData.interest}
                         >
-                          <SelectTrigger className="w-full bg-transparent border-0 border-b-2 border-secondary/10 rounded-none px-0 py-4 focus:ring-0 focus:border-primary transition-all text-lg font-medium outline-none shadow-none h-auto">
+                          <SelectTrigger id="interest" className="w-full bg-transparent border-0 border-b-2 border-secondary/10 rounded-none px-0 py-4 focus:ring-0 focus:border-primary transition-all text-lg font-medium outline-none shadow-none h-auto">
                             <SelectValue placeholder="Select Path" />
                           </SelectTrigger>
                           <SelectContent className="rounded-2xl border-secondary/5 shadow-huge">
@@ -311,7 +352,7 @@ const Volunteer = () => {
                           onValueChange={(v) => handleSelectChange("availability", v)}
                           value={formData.availability}
                         >
-                          <SelectTrigger className="w-full bg-transparent border-0 border-b-2 border-secondary/10 rounded-none px-0 py-4 focus:ring-0 focus:border-primary transition-all text-lg font-medium outline-none shadow-none h-auto">
+                          <SelectTrigger id="availability" className="w-full bg-transparent border-0 border-b-2 border-secondary/10 rounded-none px-0 py-4 focus:ring-0 focus:border-primary transition-all text-lg font-medium outline-none shadow-none h-auto">
                             <SelectValue placeholder="Availability" />
                           </SelectTrigger>
                           <SelectContent className="rounded-2xl border-secondary/5 shadow-huge">

@@ -73,7 +73,7 @@ export const aboutData = {
   values: [
     {
       title: "Radical Transparency",
-      description: "We believe every dollar should be traceable to its impact. No hidden overheads, just direct, intentional action."
+      description: "We believe every rupee should be traceable to its impact. No hidden overheads, just direct, intentional action."
     },
     {
       title: "Sustainable Growth",

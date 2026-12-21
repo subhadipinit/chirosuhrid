@@ -42,6 +42,7 @@ import {
   ADMIN_TEXTAREA_CLS,
 } from "./adminStyles";
 import { AdminConfirmDialog, AdminPageHeader } from "./AdminUI";
+import { sanitizeEmailAddress, sanitizeTel } from "@/lib/sanitize";
 
 const ROLE_LABELS: Record<string, string> = {
   education: "Education Support",
@@ -125,12 +126,16 @@ export function parseInquiry(inq: Inquiry): ParsedInquiry {
     }
   }
 
+  const displayType = isVolunteer
+    ? "Volunteer Sign-up"
+    : inq.type === "donation_pledge"
+    ? "Donation Pledge"
+    : isContact
+    ? "Contact Message"
+    : "General Message";
+
   return {
-    displayType: isVolunteer
-      ? "Volunteer Sign-up"
-      : isContact
-      ? "Contact Message"
-      : "General Message",
+    displayType,
     isVolunteer,
     isContact,
     city,
@@ -419,9 +424,9 @@ export const InquiriesTab: React.FC = () => {
 
                 {/* Contact Row */}
                 <div className="flex flex-wrap items-center gap-4 text-xs sm:text-[13px] text-slate-600">
-                  {inq.email && (
+                  {inq.email && sanitizeEmailAddress(inq.email) && (
                     <a
-                      href={`mailto:${inq.email}?subject=${encodeURIComponent(
+                      href={`mailto:${sanitizeEmailAddress(inq.email)}?subject=${encodeURIComponent(
                         parsed.isVolunteer
                           ? "SUHRID Volunteer Application"
                           : "Regarding your message to SUHRID"
@@ -432,9 +437,9 @@ export const InquiriesTab: React.FC = () => {
                       <span>{inq.email}</span>
                     </a>
                   )}
-                  {inq.phone && (
+                  {inq.phone && sanitizeTel(inq.phone) && (
                     <a
-                      href={`tel:${inq.phone}`}
+                      href={`tel:${sanitizeTel(inq.phone)}`}
                       className="flex items-center gap-1.5 text-slate-600 hover:text-primary-dark transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5 text-primary stroke-[1.7]" />
@@ -731,9 +736,9 @@ export const InquiriesTab: React.FC = () => {
                             {activeInquiry.email || "Not given"}
                           </span>
                         </div>
-                        {activeInquiry.email && (
+                        {activeInquiry.email && sanitizeEmailAddress(activeInquiry.email) && (
                           <a
-                            href={`mailto:${activeInquiry.email}?subject=${encodeURIComponent(
+                            href={`mailto:${sanitizeEmailAddress(activeInquiry.email)}?subject=${encodeURIComponent(
                               parsedActive.isVolunteer
                                 ? "Regarding your SUHRID Volunteer Sign-up"
                                 : "SUHRID - Reply to your message"
@@ -753,9 +758,9 @@ export const InquiriesTab: React.FC = () => {
                             {activeInquiry.phone || "Not given"}
                           </span>
                         </div>
-                        {activeInquiry.phone && (
+                        {activeInquiry.phone && sanitizeTel(activeInquiry.phone) && (
                           <a
-                            href={`tel:${activeInquiry.phone}`}
+                            href={`tel:${sanitizeTel(activeInquiry.phone)}`}
                             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white hover:border-primary/40 hover:bg-emerald-50/40 text-secondary text-xs font-medium shrink-0 transition-colors"
                           >
                             <Phone className="w-3.5 h-3.5 text-primary stroke-[1.7]" />

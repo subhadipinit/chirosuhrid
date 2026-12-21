@@ -20,7 +20,10 @@ const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || "/admin";
+  const fromState = (location.state as { from?: { pathname?: string; search?: string } })?.from;
+  const from = fromState?.pathname
+    ? `${fromState.pathname}${fromState.search || ""}`
+    : "/admin";
   const siteName = siteSettings.siteName || "SUHRID";
   const logoSrc = siteSettings.siteLogo || "/logo.png";
 

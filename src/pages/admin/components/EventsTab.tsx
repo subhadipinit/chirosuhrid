@@ -97,36 +97,36 @@ export const EventsTab: React.FC = () => {
       return;
     }
 
-    if (editingEvent) {
-      await updateEvent(editingEvent.id, {
-        title: title.trim(),
-        category,
-        date: date.trim(),
-        time: time.trim(),
-        location: location.trim(),
-        centerName: centerName.trim(),
-        description: description.trim(),
-        image: image.trim(),
-        status,
-        coordinatorName: coordinatorName.trim(),
-        coordinatorContact: coordinatorContact.trim(),
-      });
-    } else {
-      await addEvent({
-        title: title.trim(),
-        category,
-        date: date.trim(),
-        time: time.trim(),
-        location: location.trim(),
-        centerName: centerName.trim(),
-        description: description.trim(),
-        image: image.trim(),
-        status,
-        coordinatorName: coordinatorName.trim(),
-        coordinatorContact: coordinatorContact.trim(),
-      });
+    const ok = editingEvent
+      ? await updateEvent(editingEvent.id, {
+          title: title.trim(),
+          category,
+          date: date.trim(),
+          time: time.trim(),
+          location: location.trim(),
+          centerName: centerName.trim(),
+          description: description.trim(),
+          image: image.trim(),
+          status,
+          coordinatorName: coordinatorName.trim(),
+          coordinatorContact: coordinatorContact.trim(),
+        })
+      : await addEvent({
+          title: title.trim(),
+          category,
+          date: date.trim(),
+          time: time.trim(),
+          location: location.trim(),
+          centerName: centerName.trim(),
+          description: description.trim(),
+          image: image.trim(),
+          status,
+          coordinatorName: coordinatorName.trim(),
+          coordinatorContact: coordinatorContact.trim(),
+        });
+    if (ok) {
+      setIsModalOpen(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = async () => {

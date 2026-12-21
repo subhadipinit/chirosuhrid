@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { UploadCloud, Link2, AlertTriangle } from "lucide-react";
+import { safeAssetUrl } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,6 +72,7 @@ export const AdminImageUploadField: React.FC<AdminImageUploadFieldProps> = ({
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setIsUploading(true);
     const res = await uploadAdminFile(file, "image");
@@ -101,7 +103,7 @@ export const AdminImageUploadField: React.FC<AdminImageUploadFieldProps> = ({
         <span>{isUploading ? "Uploading photo..." : "Upload Photo from Computer or Phone"}</span>
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={handleFile}
           className="hidden"
           disabled={isUploading}
@@ -120,13 +122,17 @@ export const AdminImageUploadField: React.FC<AdminImageUploadFieldProps> = ({
 
       {helperText && <p className="text-xs text-slate-500">{helperText}</p>}
 
-      {value && (
+      {value && safeAssetUrl(value, { allowImageDataUrl: true }) && (
         <div
           className={`rounded-xl overflow-hidden bg-slate-100 border border-slate-200 ${
             previewAspect === "square" ? "w-20 h-20" : "h-32 w-full"
           }`}
         >
-          <img src={value} alt="Selected preview" className="w-full h-full object-cover" />
+          <img
+            src={safeAssetUrl(value, { allowImageDataUrl: true })}
+            alt="Selected preview"
+            className="w-full h-full object-cover"
+          />
         </div>
       )}
     </div>
@@ -137,7 +143,12 @@ const SITE_PAGE_OPTIONS = [
   { label: "Volunteer Page", value: "/volunteer" },
   { label: "Donate Page", value: "/donate" },
   { label: "About Us Page", value: "/about" },
+  { label: "Founding Manifesto", value: "/about/manifesto" },
   { label: "Our Programs Page", value: "/programs" },
+  { label: "Program: SUGYAN", value: "/programs#sugyan" },
+  { label: "Program: Sricharaneshu", value: "/programs#Sricharaneshu" },
+  { label: "Program: UNMESH", value: "/programs#UNMESH" },
+  { label: "Program: SUHRID SWANIRBHAR", value: "/programs#SWANIRBHAR" },
   { label: "Learning Centers Page", value: "/centers" },
   { label: "Events & Camps Page", value: "/events" },
   { label: "Stories Page", value: "/stories" },
@@ -162,6 +173,11 @@ export const AdminPageLinkSelect: React.FC<AdminPageLinkSelectProps> = ({
 }) => {
   const isKnown = SITE_PAGE_OPTIONS.some((opt) => opt.value === value);
   const [customMode, setCustomMode] = useState(Boolean(value) && !isKnown);
+
+  useEffect(() => {
+    const known = SITE_PAGE_OPTIONS.some((opt) => opt.value === value);
+    setCustomMode(Boolean(value) && !known);
+  }, [value]);
 
   const selectValue = customMode ? "__custom__" : value || (allowEmpty ? "" : "/programs");
 

@@ -1,12 +1,16 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
+import { safeAssetUrl, safeHref } from "@/lib/sanitize";
 import { storiesData as initialStories, testimonials as initialTestimonials, Story } from "@/data/stories";
 import { galleryImages as initialGallery, GalleryImage } from "@/data/gallery";
 import { allPrograms as initialPrograms, Program } from "@/data/programs";
 import { impactStatsData as initialImpactStats } from "@/data/impact-stats";
-import { indexHeroSlides as initialHeroSlides } from "@/data/hero-slides";
-import { centersData as initialCenters, Center, hydrateCenters, serializeCenters } from "@/data/centers";
+import { centersData as initialCenters, Center, hydrateCenters, serializeCenters, toSupabaseCenterRow } from "@/data/centers";
 import { SiteContent, defaultSiteContent, mergeSiteContent } from "@/data/site-content";
+import collectiveTeamImage from "@/assets/team.jpeg";
+import balaramImage from "@/assets/balaram.jpg";
+import arunImage from "@/assets/arun.jpg";
 import { toast } from "sonner";
 
 export interface DynamicImpactStat {
@@ -14,14 +18,6 @@ export interface DynamicImpactStat {
   value: string;
   label: string;
   iconName: string;
-}
-
-export interface DynamicHeroSlide {
-  id?: string;
-  title: string;
-  description: string;
-  image: string;
-  alt?: string;
 }
 
 export interface HomepageHero {
@@ -117,7 +113,6 @@ interface CMSContextType {
   programs: Program[];
   impactStats: DynamicImpactStat[];
   testimonials: DynamicTestimonial[];
-  heroSlides: DynamicHeroSlide[];
   homepageHero: HomepageHero;
   siteSettings: SiteSettings;
   siteContent: SiteContent;
@@ -127,79 +122,92 @@ interface CMSContextType {
 
   // Grassroots Centers CRUD
   centers: Center[];
-  addCenter: (center: Center) => Promise<void>;
-  updateCenter: (id: string, updated: Partial<Center>) => Promise<void>;
-  deleteCenter: (id: string) => Promise<void>;
+  addCenter: (center: Center) => Promise<boolean>;
+  updateCenter: (id: string, updated: Partial<Center>) => Promise<boolean>;
+  deleteCenter: (id: string) => Promise<boolean>;
 
   // Leadership & Team CRUD
   teamMembers: DynamicTeamMember[];
-  addTeamMember: (member: Omit<DynamicTeamMember, "id"> & { id?: string }) => Promise<void>;
-  updateTeamMember: (id: string, updated: Partial<DynamicTeamMember>) => Promise<void>;
-  deleteTeamMember: (id: string) => Promise<void>;
+  addTeamMember: (member: Omit<DynamicTeamMember, "id"> & { id?: string }) => Promise<boolean>;
+  updateTeamMember: (id: string, updated: Partial<DynamicTeamMember>) => Promise<boolean>;
+  deleteTeamMember: (id: string) => Promise<boolean>;
 
   // Transparency Reports CRUD
   reports: TransparencyReport[];
-  addReport: (report: Omit<TransparencyReport, "id"> & { id?: string }) => Promise<void>;
-  updateReport: (id: string, updated: Partial<TransparencyReport>) => Promise<void>;
-  deleteReport: (id: string) => Promise<void>;
+  addReport: (report: Omit<TransparencyReport, "id"> & { id?: string }) => Promise<boolean>;
+  updateReport: (id: string, updated: Partial<TransparencyReport>) => Promise<boolean>;
+  deleteReport: (id: string) => Promise<boolean>;
 
   // Community Events CRUD
   events: CommunityEvent[];
-  addEvent: (event: Omit<CommunityEvent, "id"> & { id?: string }) => Promise<void>;
-  updateEvent: (id: string, updated: Partial<CommunityEvent>) => Promise<void>;
-  deleteEvent: (id: string) => Promise<void>;
+  addEvent: (event: Omit<CommunityEvent, "id"> & { id?: string }) => Promise<boolean>;
+  updateEvent: (id: string, updated: Partial<CommunityEvent>) => Promise<boolean>;
+  deleteEvent: (id: string) => Promise<boolean>;
 
   // Homepage Hero
-  updateHomepageHero: (heroUpdate: Partial<HomepageHero>) => Promise<void>;
+  updateHomepageHero: (heroUpdate: Partial<HomepageHero>) => Promise<boolean>;
 
   // Story CRUD
-  addStory: (story: Omit<Story, "id"> & { id?: string }) => Promise<void>;
-  updateStory: (id: string, updated: Partial<Story>) => Promise<void>;
-  deleteStory: (id: string) => Promise<void>;
-  clearAllDemoStories: () => Promise<void>;
-  restoreDemoStories: () => Promise<void>;
+  addStory: (story: Omit<Story, "id"> & { id?: string }) => Promise<boolean>;
+  updateStory: (id: string, updated: Partial<Story>) => Promise<boolean>;
+  deleteStory: (id: string) => Promise<boolean>;
+  clearAllDemoStories: () => Promise<boolean>;
+  restoreDemoStories: () => Promise<boolean>;
 
   // Gallery CRUD
-  addGalleryImage: (img: GalleryImage) => Promise<void>;
-  updateGalleryImage: (index: number, updated: Partial<GalleryImage>) => Promise<void>;
-  deleteGalleryImage: (index: number) => Promise<void>;
+  addGalleryImage: (img: GalleryImage) => Promise<boolean>;
+  updateGalleryImage: (index: number, updated: Partial<GalleryImage>) => Promise<boolean>;
+  deleteGalleryImage: (index: number) => Promise<boolean>;
 
   // Programs CRUD
-  addProgram: (prog: Program) => Promise<void>;
-  updateProgram: (id: string, updated: Partial<Program>) => Promise<void>;
-  deleteProgram: (id: string) => Promise<void>;
+  addProgram: (prog: Program) => Promise<boolean>;
+  updateProgram: (id: string, updated: Partial<Program>) => Promise<boolean>;
+  deleteProgram: (id: string) => Promise<boolean>;
 
-  // Impact Stats & Hero Slides
-  updateImpactStat: (id: string, updated: Partial<DynamicImpactStat>) => Promise<void>;
-  updateHeroSlide: (index: number, updated: Partial<DynamicHeroSlide>) => Promise<void>;
-  addHeroSlide: (slide: DynamicHeroSlide) => Promise<void>;
-  deleteHeroSlide: (index: number) => Promise<void>;
+  // Impact Stats
+  updateImpactStat: (id: string, updated: Partial<DynamicImpactStat>) => Promise<boolean>;
 
   // Testimonials CRUD
-  addTestimonial: (t: Omit<DynamicTestimonial, "id">) => Promise<void>;
-  updateTestimonial: (id: string, updated: Partial<DynamicTestimonial>) => Promise<void>;
-  deleteTestimonial: (id: string) => Promise<void>;
+  addTestimonial: (t: Omit<DynamicTestimonial, "id">) => Promise<boolean>;
+  updateTestimonial: (id: string, updated: Partial<DynamicTestimonial>) => Promise<boolean>;
+  deleteTestimonial: (id: string) => Promise<boolean>;
 
   // Site Settings & Page Content
-  updateSiteSettings: (settings: Partial<SiteSettings>) => Promise<void>;
-  updateSiteContent: (contentUpdate: Partial<SiteContent>) => Promise<void>;
+  updateSiteSettings: (settings: Partial<SiteSettings>) => Promise<boolean>;
+  updateSiteContent: (contentUpdate: Partial<SiteContent>) => Promise<boolean>;
 
   // Inquiries
   addInquiry: (inquiry: Omit<Inquiry, "id" | "status" | "createdAt">) => Promise<void>;
-  updateInquiry: (id: string, updated: Partial<Inquiry>) => Promise<void>;
-  updateInquiryStatus: (id: string, status: Inquiry["status"]) => Promise<void>;
-  deleteInquiry: (id: string) => Promise<void>;
+  updateInquiry: (id: string, updated: Partial<Inquiry>) => Promise<boolean>;
+  updateInquiryStatus: (id: string, status: Inquiry["status"]) => Promise<boolean>;
+  deleteInquiry: (id: string) => Promise<boolean>;
 
   // Backups & Maintenance
   exportDataJSON: () => string;
-  importDataJSON: (jsonString: string) => boolean;
-  resetToDefaults: () => void;
+  importDataJSON: (jsonString: string) => Promise<boolean>;
+  resetToDefaults: () => Promise<void>;
   syncWithCloud: () => Promise<void>;
 }
 
 const STORAGE_KEY = "suhrid_dynamic_cms_v2";
+const LEGACY_STORAGE_KEY = "suhrid_dynamic_cms_v1";
 const DELETED_STORIES_KEY = "suhrid_deleted_stories_v1";
 const STORIES_MANAGED_KEY = "suhrid_stories_managed_v1";
+const MANAGED_COLLECTIONS_KEY = "suhrid_managed_collections_v1";
+
+function createUniqueId(prefix?: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return prefix ? `${prefix}-${crypto.randomUUID()}` : crypto.randomUUID();
+  }
+  const suffix = `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+  return prefix ? `${prefix}-${suffix}` : suffix;
+}
+
+function assertSupabaseOk(error: { message: string } | null | undefined, label: string) {
+  if (error) {
+    throw new Error(`${label}: ${error.message}`);
+  }
+}
 
 export const defaultHomepageHero: HomepageHero = {
   title: "Living.",
@@ -223,49 +231,36 @@ const defaultSettings: SiteSettings = {
   ifscCode: "SBIN0001234",
   branch: "Kolkata Main Branch",
   upiId: "suhrid@sbi",
-  upiQrImage: "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=suhrid@sbi&pn=CHIROSUHRID%20FOUNDATION&cu=INR",
+  upiQrImage: "",
   taxExemption: "80G Certified — 50% Tax Relief on all donations (Reg: AAATC0000PF20231)",
   contactEmail: "contact@suhrid.org",
-  contactPhone: "+91 98765 43210",
-  whatsapp: "+91 98765 43210",
+  contactPhone: "+91 97327 34055",
+  whatsapp: "+91 97327 34055",
   address: "Kolkata, West Bengal, India",
   announcementEnabled: false,
   announcementMessage: "Welcome to Chirosuhrid! Join our community mission to bring education and health to all.",
   announcementLink: "/impact",
 };
 
-const defaultDynamicStats: DynamicImpactStat[] = [
-  { id: "stat-1", value: "2,000+", label: "Lives Touched", iconName: "TrendingUp" },
-  { id: "stat-2", value: "12", label: "Active Partners", iconName: "Heart" },
-  { id: "stat-3", value: "100+", label: "Children Enrolled", iconName: "Users" },
-  { id: "stat-4", value: "50+", label: "Elderly Supported", iconName: "Briefcase" },
-];
+const defaultDynamicStats: DynamicImpactStat[] = initialImpactStats.map((st, idx) => ({
+  id: `stat-${idx + 1}`,
+  value: st.value,
+  label: st.label,
+  iconName:
+    idx === 0 ? "TrendingUp" : idx === 1 ? "Heart" : idx === 2 ? "Users" : "Briefcase",
+}));
 
 const defaultDynamicTestimonials: DynamicTestimonial[] = initialTestimonials.map((t, idx) => ({
   id: `testim-${idx + 1}`,
   ...t,
 }));
 
-const defaultDynamicHeroSlides: DynamicHeroSlide[] = [
-  {
-    id: "slide-1",
-    title: "Intentional Living.",
-    description: "A group of young people who believe in being happy by sharing happiness with others. Serving others as worship.",
-    image: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=2070&auto=format&fit=crop",
-    alt: "Chirosuhrid community child",
-  },
-  ...initialHeroSlides.slice(1).map((s, idx) => ({
-    id: `slide-${idx + 2}`,
-    ...s,
-  })),
-];
-
 const defaultTeamMembers: DynamicTeamMember[] = [
   {
     id: "team-1",
     name: "Our Team.",
     role: "Core Collective",
-    image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=1932&auto=format&fit=crop",
+    image: collectiveTeamImage,
     bio: "A collective of dedicated young minds working toward transformative impact across rural Bengal.",
     category: "Leadership",
   },
@@ -273,7 +268,7 @@ const defaultTeamMembers: DynamicTeamMember[] = [
     id: "team-2",
     name: "Balaram Das Adhikary",
     role: "Director",
-    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=1064&auto=format&fit=crop",
+    image: balaramImage,
     bio: "Driving strategic initiatives, student mentorship, and community engagement.",
     category: "Director",
   },
@@ -281,7 +276,7 @@ const defaultTeamMembers: DynamicTeamMember[] = [
     id: "team-3",
     name: "Arun Tarai",
     role: "Director",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=987&auto=format&fit=crop",
+    image: arunImage,
     bio: "Managing grassroots operations, artisan marketplace, and rural growth programs.",
     category: "Director",
   },
@@ -306,15 +301,6 @@ const defaultReports: TransparencyReport[] = [
     fileSize: "850 KB",
     description: "Auditor balance sheet, income & expenditure account, and receipt-payment schedules.",
   },
-  {
-    id: "rep-3",
-    title: "Section 80G & 12A Tax Exemption Approval",
-    year: "Perpetual",
-    category: "Legal & 80G",
-    fileUrl: "#",
-    fileSize: "420 KB",
-    description: "Income Tax Department recognition certifying 50% tax deduction for Indian donors.",
-  },
 ];
 
 const defaultEvents: CommunityEvent[] = [
@@ -338,11 +324,11 @@ const defaultEvents: CommunityEvent[] = [
     category: "Youth Summit",
     date: "November 24, 2024",
     time: "10:00 AM - 05:00 PM",
-    location: "Nasra Center, Nadia",
-    centerName: "Nasra Center",
+    location: "Narsa Center, Paschim Medinipur",
+    centerName: "Narsa Center",
     description: "Annual gathering of student scholars and mentors exploring character building, competitive exam prep, and community service.",
     image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1170&auto=format&fit=crop",
-    status: "upcoming",
+    status: "completed",
     coordinatorName: "Balaram Das Adhikary",
     coordinatorContact: "+91 97327 34055",
   },
@@ -356,157 +342,290 @@ const defaultEvents: CommunityEvent[] = [
     centerName: "Gama Center",
     description: "Distributing warm blankets, winter garments, and monthly nutritious rations to elderly village residents.",
     image: "https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?q=80&w=2070&auto=format&fit=crop",
-    status: "upcoming",
+    status: "completed",
     coordinatorName: "Subhendu Maity",
     coordinatorContact: "+91 97327 34055",
   },
 ];
 
+interface CachedCMS {
+  stories?: Story[];
+  gallery?: GalleryImage[];
+  programs?: Program[];
+  impactStats?: DynamicImpactStat[];
+  testimonials?: DynamicTestimonial[];
+  homepageHero?: HomepageHero;
+  siteSettings?: Partial<SiteSettings>;
+  siteContent?: Partial<SiteContent>;
+  centers?: unknown[];
+  teamMembers?: DynamicTeamMember[];
+  reports?: TransparencyReport[];
+  events?: CommunityEvent[];
+}
+
+function readCachedCMS(): CachedCMS | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    // Strip legacy inquiry PII if present from earlier app versions
+    if ("inquiries" in parsed) {
+      delete parsed.inquiries;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
+    return parsed as CachedCMS;
+  } catch {
+    return null;
+  }
+}
+
+function readStringArrayStorage(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeHomepageHero(raw: Partial<HomepageHero>): HomepageHero {
+  return {
+    title: typeof raw.title === "string" ? raw.title : defaultHomepageHero.title,
+    highlightWord: typeof raw.highlightWord === "string" ? raw.highlightWord : defaultHomepageHero.highlightWord,
+    description: typeof raw.description === "string" ? raw.description : defaultHomepageHero.description,
+    image: safeAssetUrl(raw.image, { allowImageDataUrl: true, fallback: defaultHomepageHero.image }),
+    primaryActionText:
+      typeof raw.primaryActionText === "string" ? raw.primaryActionText : defaultHomepageHero.primaryActionText,
+    primaryActionHref: safeHref(raw.primaryActionHref, { fallback: "/volunteer" }),
+    secondaryActionText:
+      typeof raw.secondaryActionText === "string" ? raw.secondaryActionText : defaultHomepageHero.secondaryActionText,
+    secondaryActionHref: safeHref(raw.secondaryActionHref, { fallback: "/about" }),
+  };
+}
+
+function normalizeTeamDefaults(list: DynamicTeamMember[]): DynamicTeamMember[] {
+  const legacyStockById: Record<string, string> = {
+    "team-1": "photo-1529156069898-49953e39b3ac",
+    "team-2": "photo-1534528741775-53994a69daeb",
+    "team-3": "photo-1507003211169-0a1dd7228f2d",
+  };
+  const localById: Record<string, string> = {
+    "team-1": collectiveTeamImage,
+    "team-2": balaramImage,
+    "team-3": arunImage,
+  };
+  return list.map((m) => {
+    const stockHint = legacyStockById[m.id];
+    if (stockHint && typeof m.image === "string" && m.image.includes(stockHint)) {
+      return { ...m, image: localById[m.id] };
+    }
+    return m;
+  });
+}
+
 const CMSContext = createContext<CMSContextType | undefined>(undefined);
 
 export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated } = useAuth();
   const isCloudConnected = isSupabaseConfigured();
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
-  // Track deleted dummy IDs so they never resurrect from initial defaults
-  const [deletedStoryIds, setDeletedStoryIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(DELETED_STORIES_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  const initialCache = useRef<CachedCMS | null>(readCachedCMS()).current;
 
-  // Core State (lazily initialized from local cache to prevent initial flash of deleted dummy stories)
+  const [deletedStoryIds, setDeletedStoryIds] = useState<string[]>(() =>
+    readStringArrayStorage(DELETED_STORIES_KEY)
+  );
+  const deletedStoryIdsRef = useRef<string[]>(deletedStoryIds);
+  deletedStoryIdsRef.current = deletedStoryIds;
+
+  const [managedCollections, setManagedCollections] = useState<string[]>(() =>
+    readStringArrayStorage(MANAGED_COLLECTIONS_KEY)
+  );
+  const managedCollectionsRef = useRef<string[]>(managedCollections);
+  managedCollectionsRef.current = managedCollections;
+
   const [stories, setStories] = useState<Story[]>(() => {
-    try {
-      const savedData = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("suhrid_dynamic_cms_v1");
-      if (savedData) {
-        const parsed = JSON.parse(savedData);
-        if (Array.isArray(parsed.stories)) {
-          return parsed.stories;
-        }
-      }
-      const rawDeleted = localStorage.getItem(DELETED_STORIES_KEY);
-      const delIds: string[] = rawDeleted ? JSON.parse(rawDeleted) : [];
-      return initialStories.filter((s) => !delIds.includes(s.id));
-    } catch {
-      return initialStories;
-    }
+    if (Array.isArray(initialCache?.stories)) return initialCache.stories;
+    const delIds = readStringArrayStorage(DELETED_STORIES_KEY);
+    return initialStories.filter((s) => !delIds.includes(s.id));
   });
-  const [gallery, setGallery] = useState<GalleryImage[]>(initialGallery);
-  const [programs, setPrograms] = useState<Program[]>(initialPrograms);
-  const [impactStats, setImpactStats] = useState<DynamicImpactStat[]>(defaultDynamicStats);
-  const [testimonials, setTestimonials] = useState<DynamicTestimonial[]>(defaultDynamicTestimonials);
-  const [heroSlides, setHeroSlides] = useState<DynamicHeroSlide[]>(defaultDynamicHeroSlides);
-  const [homepageHero, setHomepageHero] = useState<HomepageHero>(defaultHomepageHero);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings>(defaultSettings);
-  const [siteContent, setSiteContent] = useState<SiteContent>(defaultSiteContent);
-  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
 
-  // New Domain State
-  const [centers, setCenters] = useState<Center[]>(initialCenters);
-  const [teamMembers, setTeamMembers] = useState<DynamicTeamMember[]>(defaultTeamMembers);
-  const [reports, setReports] = useState<TransparencyReport[]>(defaultReports);
-  const [events, setEvents] = useState<CommunityEvent[]>(defaultEvents);
-
-  // 1. Initial Load from LocalStorage or Seed Defaults
-  useEffect(() => {
-    try {
-      // Check v2 key first, then fall back to v1
-      const savedData = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("suhrid_dynamic_cms_v1");
-      if (savedData) {
-        const parsed = JSON.parse(savedData);
-        if (Array.isArray(parsed.stories)) setStories(parsed.stories);
-        if (Array.isArray(parsed.gallery)) setGallery(parsed.gallery);
-        if (Array.isArray(parsed.programs)) setPrograms(parsed.programs);
-        if (Array.isArray(parsed.impactStats)) setImpactStats(parsed.impactStats);
-        if (Array.isArray(parsed.testimonials)) setTestimonials(parsed.testimonials);
-        if (Array.isArray(parsed.heroSlides)) setHeroSlides(parsed.heroSlides);
-        if (parsed.siteSettings) setSiteSettings({ ...defaultSettings, ...parsed.siteSettings });
-        if (parsed.siteContent) setSiteContent(mergeSiteContent(parsed.siteContent));
-        if (Array.isArray(parsed.inquiries)) setInquiries(parsed.inquiries);
-
-        if (Array.isArray(parsed.centers)) setCenters(hydrateCenters(parsed.centers));
-        if (Array.isArray(parsed.teamMembers)) setTeamMembers(parsed.teamMembers);
-        if (Array.isArray(parsed.reports)) setReports(parsed.reports);
-        if (Array.isArray(parsed.events)) setEvents(parsed.events);
-
-        if (parsed.homepageHero && parsed.homepageHero.image) {
-          setHomepageHero(parsed.homepageHero);
-        } else if (parsed.heroSlides?.length && parsed.heroSlides[0]?.image) {
-          const s0 = parsed.heroSlides[0];
-          setHomepageHero((prev) => ({
-            ...prev,
-            title: s0.title ? s0.title.replace(/^Intentional\s*/i, "") : prev.title,
-            highlightWord: s0.title?.toLowerCase().includes("intentional") ? "Intentional" : prev.highlightWord,
-            description: s0.description || prev.description,
-            image: s0.image || prev.image,
-          }));
-        }
-      }
-    } catch (e) {
-      console.error("Failed to load local CMS cache:", e);
-    }
-  }, []);
-
-  // 2. Persist to LocalStorage helper
-  const saveToLocalCache = useCallback(
-    (overrides?: Partial<{
-      stories: Story[];
-      gallery: GalleryImage[];
-      programs: Program[];
-      impactStats: DynamicImpactStat[];
-      testimonials: DynamicTestimonial[];
-      heroSlides: DynamicHeroSlide[];
-      homepageHero: HomepageHero;
-      siteSettings: SiteSettings;
-      siteContent: SiteContent;
-      inquiries: Inquiry[];
-      centers: Center[];
-      teamMembers: DynamicTeamMember[];
-      reports: TransparencyReport[];
-      events: CommunityEvent[];
-    }>) => {
-      const dataToSave = {
-        stories: overrides?.stories ?? stories,
-        gallery: overrides?.gallery ?? gallery,
-        programs: overrides?.programs ?? programs,
-        impactStats: overrides?.impactStats ?? impactStats,
-        testimonials: overrides?.testimonials ?? testimonials,
-        heroSlides: overrides?.heroSlides ?? heroSlides,
-        homepageHero: overrides?.homepageHero ?? homepageHero,
-        siteSettings: overrides?.siteSettings ?? siteSettings,
-        siteContent: overrides?.siteContent ?? siteContent,
-        inquiries: overrides?.inquiries ?? inquiries,
-        centers: serializeCenters(overrides?.centers ?? centers),
-        teamMembers: overrides?.teamMembers ?? teamMembers,
-        reports: overrides?.reports ?? reports,
-        events: overrides?.events ?? events,
-        savedAt: new Date().toISOString(),
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
-    },
-    [stories, gallery, programs, impactStats, testimonials, heroSlides, homepageHero, siteSettings, siteContent, inquiries, centers, teamMembers, reports, events]
+  const [gallery, setGallery] = useState<GalleryImage[]>(() =>
+    Array.isArray(initialCache?.gallery)
+      ? initialCache.gallery.map((g, idx) => ({ ...g, id: g.id || `gal-cached-${idx}` }))
+      : initialGallery
   );
 
-  // 3. Supabase Cloud Sync
+  const [programs, setPrograms] = useState<Program[]>(() =>
+    Array.isArray(initialCache?.programs)
+      ? initialCache.programs.map((p, idx) => ({
+          ...p,
+          id: p.id || p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || `prog-${idx}`,
+        }))
+      : initialPrograms
+  );
+
+  const [impactStats, setImpactStats] = useState<DynamicImpactStat[]>(() =>
+    Array.isArray(initialCache?.impactStats) ? initialCache.impactStats : defaultDynamicStats
+  );
+
+  const [testimonials, setTestimonials] = useState<DynamicTestimonial[]>(() =>
+    Array.isArray(initialCache?.testimonials) ? initialCache.testimonials : defaultDynamicTestimonials
+  );
+
+  const [homepageHero, setHomepageHero] = useState<HomepageHero>(() =>
+    initialCache?.homepageHero?.image
+      ? sanitizeHomepageHero(initialCache.homepageHero)
+      : defaultHomepageHero
+  );
+
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() =>
+    initialCache?.siteSettings
+      ? { ...defaultSettings, ...initialCache.siteSettings }
+      : defaultSettings
+  );
+
+  const [siteContent, setSiteContent] = useState<SiteContent>(() =>
+    initialCache?.siteContent ? mergeSiteContent(initialCache.siteContent) : defaultSiteContent
+  );
+
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+
+  const [centers, setCenters] = useState<Center[]>(() =>
+    Array.isArray(initialCache?.centers) ? hydrateCenters(initialCache.centers) : initialCenters
+  );
+
+  const [teamMembers, setTeamMembers] = useState<DynamicTeamMember[]>(() =>
+    Array.isArray(initialCache?.teamMembers)
+      ? normalizeTeamDefaults(initialCache.teamMembers)
+      : defaultTeamMembers
+  );
+
+  const [reports, setReports] = useState<TransparencyReport[]>(() =>
+    Array.isArray(initialCache?.reports) ? initialCache.reports : defaultReports
+  );
+
+  const [events, setEvents] = useState<CommunityEvent[]>(() =>
+    Array.isArray(initialCache?.events) ? initialCache.events : defaultEvents
+  );
+
+  // Persist non-PII CMS state to localStorage (never persist inquiries)
+  const saveToLocalCache = useCallback(
+    (
+      overrides?: Partial<{
+        stories: Story[];
+        gallery: GalleryImage[];
+        programs: Program[];
+        impactStats: DynamicImpactStat[];
+        testimonials: DynamicTestimonial[];
+        homepageHero: HomepageHero;
+        siteSettings: SiteSettings;
+        siteContent: SiteContent;
+        centers: Center[];
+        teamMembers: DynamicTeamMember[];
+        reports: TransparencyReport[];
+        events: CommunityEvent[];
+      }>
+    ) => {
+      try {
+        const dataToSave = {
+          stories: overrides?.stories ?? stories,
+          gallery: overrides?.gallery ?? gallery,
+          programs: overrides?.programs ?? programs,
+          impactStats: overrides?.impactStats ?? impactStats,
+          testimonials: overrides?.testimonials ?? testimonials,
+          homepageHero: overrides?.homepageHero ?? homepageHero,
+          siteSettings: overrides?.siteSettings ?? siteSettings,
+          siteContent: overrides?.siteContent ?? siteContent,
+          centers: serializeCenters(overrides?.centers ?? centers),
+          teamMembers: overrides?.teamMembers ?? teamMembers,
+          reports: overrides?.reports ?? reports,
+          events: overrides?.events ?? events,
+          savedAt: new Date().toISOString(),
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+      } catch (err) {
+        console.warn("Could not write local CMS cache (storage quota or disabled):", err);
+      }
+    },
+    [
+      stories,
+      gallery,
+      programs,
+      impactStats,
+      testimonials,
+      homepageHero,
+      siteSettings,
+      siteContent,
+      centers,
+      teamMembers,
+      reports,
+      events,
+    ]
+  );
+
+  const markCollectionManaged = useCallback(
+    async (collectionName: string) => {
+      if (managedCollectionsRef.current.includes(collectionName)) return;
+      const next = Array.from(new Set([...managedCollectionsRef.current, collectionName]));
+      managedCollectionsRef.current = next;
+      setManagedCollections(next);
+      try {
+        localStorage.setItem(MANAGED_COLLECTIONS_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      if (isCloudConnected && supabase && isAuthenticated) {
+        await supabase.from("site_settings").upsert([
+          { key: "cms_managed_collections", value: next },
+        ]);
+      }
+    },
+    [isCloudConnected, isAuthenticated]
+  );
+
+  // Supabase Cloud Sync
   const syncWithCloud = useCallback(async () => {
     if (!isCloudConnected || !supabase) return;
     setIsSyncing(true);
     try {
-      // 3.1 Fetch Site Settings & Homepage Hero first (contains deleted story tracking)
-      let remoteDeletedStories: string[] = deletedStoryIds;
-      let hasCmsCentersSetting = false;
-      const { data: dbSettings } = await supabase.from("site_settings").select("*");
-      if (dbSettings && dbSettings.length > 0) {
+      let remoteDeletedStories = deletedStoryIdsRef.current;
+      let remoteManaged = managedCollectionsRef.current;
+      let fallbackCmsCenters: unknown[] | null = null;
+      let fallbackCmsTeam: DynamicTeamMember[] | null = null;
+      let fallbackCmsReports: TransparencyReport[] | null = null;
+      let fallbackCmsEvents: CommunityEvent[] | null = null;
+
+      let nextStories = stories;
+      let nextGallery = gallery;
+      let nextPrograms = programs;
+      let nextImpactStats = impactStats;
+      let nextTestimonials = testimonials;
+      let nextHomepageHero = homepageHero;
+      let nextSiteSettings = siteSettings;
+      let nextSiteContent = siteContent;
+      let nextCenters = centers;
+      let nextTeamMembers = teamMembers;
+      let nextReports = reports;
+      let nextEvents = events;
+
+      // 1. Site Settings & CMS JSON settings
+      const { data: dbSettings, error: settingsErr } = await supabase.from("site_settings").select("*");
+      if (!settingsErr && Array.isArray(dbSettings) && dbSettings.length > 0) {
         const mergedSettings = { ...defaultSettings };
         dbSettings.forEach((item) => {
           if (item.key === "cms_deleted_stories" && Array.isArray(item.value)) {
-            remoteDeletedStories = Array.from(new Set([...deletedStoryIds, ...item.value]));
+            remoteDeletedStories = Array.from(new Set([...remoteDeletedStories, ...item.value]));
+            deletedStoryIdsRef.current = remoteDeletedStories;
             setDeletedStoryIds(remoteDeletedStories);
             localStorage.setItem(DELETED_STORIES_KEY, JSON.stringify(remoteDeletedStories));
+          } else if (item.key === "cms_managed_collections" && Array.isArray(item.value)) {
+            remoteManaged = Array.from(new Set([...remoteManaged, ...item.value]));
+            managedCollectionsRef.current = remoteManaged;
+            setManagedCollections(remoteManaged);
+            localStorage.setItem(MANAGED_COLLECTIONS_KEY, JSON.stringify(remoteManaged));
           } else if (item.key === "branding_info" && item.value) {
             if (item.value.siteName !== undefined) mergedSettings.siteName = item.value.siteName;
             if (item.value.siteLogo !== undefined) mergedSettings.siteLogo = item.value.siteLogo;
@@ -524,185 +643,249 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             mergedSettings.announcementMessage = item.value.message || "";
             mergedSettings.announcementLink = item.value.link || "";
           } else if (item.key === "homepage_hero" && item.value) {
-            setHomepageHero(item.value);
+            nextHomepageHero = sanitizeHomepageHero(item.value);
+            setHomepageHero(nextHomepageHero);
           } else if (item.key === "site_content" && item.value) {
-            setSiteContent(mergeSiteContent(item.value));
+            nextSiteContent = mergeSiteContent(item.value);
+            setSiteContent(nextSiteContent);
           } else if (item.key === "cms_centers" && Array.isArray(item.value)) {
-            hasCmsCentersSetting = true;
-            setCenters(hydrateCenters(item.value));
+            fallbackCmsCenters = item.value;
           } else if (item.key === "cms_team" && Array.isArray(item.value)) {
-            setTeamMembers(item.value);
+            fallbackCmsTeam = item.value;
           } else if (item.key === "cms_reports" && Array.isArray(item.value)) {
-            setReports(item.value);
+            fallbackCmsReports = item.value;
           } else if (item.key === "cms_events" && Array.isArray(item.value)) {
-            setEvents(item.value);
+            fallbackCmsEvents = item.value;
           }
         });
+        nextSiteSettings = mergedSettings;
         setSiteSettings(mergedSettings);
       }
 
-      // 3.2 Fetch Stories
-      const { data: dbStories, error: storiesErr } = await supabase.from("stories").select("*").order("created_at", { ascending: false });
+      // 2. Stories
+      const { data: dbStories, error: storiesErr } = await supabase
+        .from("stories")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (!storiesErr && Array.isArray(dbStories)) {
         if (dbStories.length > 0) {
-          const filtered = dbStories.filter((s) => !remoteDeletedStories.includes(s.id));
-          setStories(filtered);
+          nextStories = dbStories.filter((s) => !remoteDeletedStories.includes(s.id));
         } else {
-          // If Supabase has 0 stories, check if stories were explicitly managed/deleted
-          const isManaged = remoteDeletedStories.length > 0 || localStorage.getItem(STORIES_MANAGED_KEY) === "true";
-          if (isManaged) {
-            setStories([]);
-          } else {
-            // Fresh unmanaged installation: filter out any deleted dummy stories
-            setStories(initialStories.filter((s) => !remoteDeletedStories.includes(s.id)));
-          }
+          const isManaged =
+            remoteDeletedStories.length > 0 ||
+            remoteManaged.includes("stories") ||
+            localStorage.getItem(STORIES_MANAGED_KEY) === "true";
+          nextStories = isManaged
+            ? []
+            : initialStories.filter((s) => !remoteDeletedStories.includes(s.id));
+        }
+        setStories(nextStories);
+      }
+
+      // 3. Gallery
+      const { data: dbGallery, error: galleryErr } = await supabase
+        .from("gallery")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (!galleryErr && Array.isArray(dbGallery)) {
+        if (dbGallery.length > 0 || remoteManaged.includes("gallery")) {
+          nextGallery = dbGallery.map((g, idx) => ({
+            id: g.id ? String(g.id) : `gal-db-${idx}`,
+            src: String(g.src),
+            title: String(g.title),
+            category: String(g.category || "All"),
+            size: (g.size as GalleryImage["size"]) || "medium",
+          }));
+          setGallery(nextGallery);
         }
       }
 
-      // 3.3 Fetch Gallery
-      const { data: dbGallery } = await supabase.from("gallery").select("*").order("created_at", { ascending: false });
-      if (dbGallery && dbGallery.length > 0) {
-        setGallery(dbGallery);
-      }
-
-      // 3.4 Fetch Programs
-      const { data: dbPrograms } = await supabase.from("programs").select("*");
-      if (dbPrograms && dbPrograms.length > 0) {
-        setPrograms(dbPrograms);
-      }
-
-      // 3.5 Fetch Impact Stats
-      const { data: dbStats } = await supabase.from("impact_stats").select("*").order("order_index", { ascending: true });
-      if (dbStats && dbStats.length > 0) {
-        setImpactStats(
-          dbStats.map((st: Record<string, unknown>) => ({
-            id: String(st.id),
-            value: String(st.value),
-            label: String(st.label),
-            iconName: String(st.iconName || st.icon_name || "TrendingUp"),
-          }))
-        );
-      }
-
-      // 3.6 Fetch Testimonials
-      const { data: dbTestimonials } = await supabase.from("testimonials").select("*");
-      if (dbTestimonials && dbTestimonials.length > 0) {
-        setTestimonials(dbTestimonials);
-      }
-
-      // 3.7 Fetch Hero Slides
-      const { data: dbSlides } = await supabase.from("hero_slides").select("*").order("order_index", { ascending: true });
-      if (dbSlides && dbSlides.length > 0) {
-        setHeroSlides(dbSlides);
-      }
-
-      // Fetch Inquiries
-      const { data: dbInquiries } = await supabase.from("inquiries").select("*").order("created_at", { ascending: false });
-      if (dbInquiries) {
-        setInquiries(
-          dbInquiries.map((inq) => ({
-            id: inq.id,
-            type: inq.type,
-            name: inq.name,
-            email: inq.email,
-            phone: inq.phone,
-            message: inq.message,
-            data: inq.data,
-            status: inq.status,
-            createdAt: inq.created_at,
-          }))
-        );
-      }
-
-      // Fetch Centers from table if present (only when cms_centers setting is absent)
-      if (!hasCmsCentersSetting) {
-        try {
-          const { data: dbCenters } = await supabase.from("centers").select("*");
-          if (dbCenters && dbCenters.length > 0) {
-            setCenters(hydrateCenters(dbCenters));
-          }
-        } catch {
-          // Fallback silently
+      // 4. Programs
+      const { data: dbPrograms, error: programsErr } = await supabase.from("programs").select("*");
+      if (!programsErr && Array.isArray(dbPrograms)) {
+        if (dbPrograms.length > 0 || remoteManaged.includes("programs")) {
+          nextPrograms = dbPrograms.map((p, idx) => ({
+            id: String(p.id || p.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-") || `prog-${idx}`),
+            title: String(p.title),
+            label: p.label ? String(p.label) : undefined,
+            metric: p.metric ? String(p.metric) : undefined,
+            description: String(p.description),
+            image: p.image ? String(p.image) : undefined,
+            href: p.href ? String(p.href) : undefined,
+            tag: p.tag ? String(p.tag) : undefined,
+          }));
+          setPrograms(nextPrograms);
         }
       }
 
-      // Fetch Team from table if present
-      try {
-        const { data: dbTeam } = await supabase.from("team_members").select("*");
-        if (dbTeam && dbTeam.length > 0) {
-          setTeamMembers(dbTeam);
-        }
-      } catch {
-        // Fallback silently
+      // 5. Impact Stats
+      const { data: dbStats, error: statsErr } = await supabase
+        .from("impact_stats")
+        .select("*")
+        .order("order_index", { ascending: true });
+      if (!statsErr && Array.isArray(dbStats) && dbStats.length > 0) {
+        nextImpactStats = dbStats.map((st: Record<string, unknown>) => ({
+          id: String(st.id),
+          value: String(st.value),
+          label: String(st.label),
+          iconName: String(st.iconName || st.icon_name || "TrendingUp"),
+        }));
+        setImpactStats(nextImpactStats);
       }
 
-      // Fetch Reports from table if present
-      try {
-        const { data: dbReports } = await supabase.from("reports").select("*");
-        if (dbReports && dbReports.length > 0) {
-          setReports(
-            dbReports.map((r: Record<string, unknown>) => ({
-              id: String(r.id),
-              title: String(r.title),
-              year: String(r.year),
-              category: r.category as TransparencyReport["category"],
-              fileUrl: String(r.file_url || r.fileUrl),
-              fileSize: r.file_size ? String(r.file_size) : (r.fileSize ? String(r.fileSize) : undefined),
-              description: r.description ? String(r.description) : undefined,
+      // 6. Testimonials
+      const { data: dbTestimonials, error: testimonialsErr } = await supabase
+        .from("testimonials")
+        .select("*");
+      if (!testimonialsErr && Array.isArray(dbTestimonials)) {
+        if (dbTestimonials.length > 0 || remoteManaged.includes("testimonials")) {
+          nextTestimonials = dbTestimonials;
+          setTestimonials(nextTestimonials);
+        }
+      }
+
+      // 7. Inquiries (admin-only — avoid anonymous queries and PII leakage)
+      if (isAuthenticated) {
+        const { data: dbInquiries, error: inqErr } = await supabase
+          .from("inquiries")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!inqErr && Array.isArray(dbInquiries)) {
+          setInquiries(
+            dbInquiries.map((inq) => ({
+              id: inq.id,
+              type: inq.type,
+              name: inq.name,
+              email: inq.email,
+              phone: inq.phone,
+              message: inq.message,
+              data: inq.data,
+              status: inq.status,
+              createdAt: inq.created_at,
             }))
           );
         }
-      } catch {
-        // Fallback silently
+      } else {
+        setInquiries([]);
       }
 
-      // Fetch Events from table if present
-      try {
-        const { data: dbEvents } = await supabase.from("events").select("*");
-        if (dbEvents && dbEvents.length > 0) {
-          setEvents(
-            dbEvents.map((evt: Record<string, unknown>) => ({
-              id: String(evt.id),
-              title: String(evt.title),
-              category: evt.category as CommunityEvent["category"],
-              date: String(evt.date),
-              time: evt.time ? String(evt.time) : undefined,
-              location: String(evt.location),
-              centerName: evt.center_name ? String(evt.center_name) : (evt.centerName ? String(evt.centerName) : undefined),
-              description: String(evt.description),
-              image: evt.image ? String(evt.image) : undefined,
-              status: (evt.status as CommunityEvent["status"]) || "upcoming",
-              coordinatorName: evt.coordinator_name ? String(evt.coordinator_name) : (evt.coordinatorName ? String(evt.coordinatorName) : undefined),
-              coordinatorContact: evt.coordinator_contact ? String(evt.coordinator_contact) : (evt.coordinatorContact ? String(evt.coordinatorContact) : undefined),
-            }))
-          );
-        }
-      } catch {
-        // Fallback silently
+      // 8. Centers (prefer dedicated table; fall back to cms_centers JSON if needed)
+      const { data: dbCenters, error: centersErr } = await supabase.from("centers").select("*");
+      if (!centersErr && Array.isArray(dbCenters) && (dbCenters.length > 0 || remoteManaged.includes("centers"))) {
+        nextCenters = dbCenters.length > 0 ? hydrateCenters(dbCenters) : [];
+        setCenters(nextCenters);
+      } else if (fallbackCmsCenters) {
+        nextCenters = hydrateCenters(fallbackCmsCenters);
+        setCenters(nextCenters);
       }
+
+      // 9. Team Members (prefer dedicated table; fall back to cms_team JSON)
+      const { data: dbTeam, error: teamErr } = await supabase.from("team_members").select("*");
+      if (!teamErr && Array.isArray(dbTeam) && (dbTeam.length > 0 || remoteManaged.includes("teamMembers"))) {
+        nextTeamMembers = normalizeTeamDefaults(dbTeam);
+        setTeamMembers(nextTeamMembers);
+      } else if (fallbackCmsTeam) {
+        nextTeamMembers = normalizeTeamDefaults(fallbackCmsTeam);
+        setTeamMembers(nextTeamMembers);
+      }
+
+      // 10. Reports (prefer dedicated table; fall back to cms_reports JSON)
+      const { data: dbReports, error: reportsErr } = await supabase.from("reports").select("*");
+      if (!reportsErr && Array.isArray(dbReports) && (dbReports.length > 0 || remoteManaged.includes("reports"))) {
+        nextReports = dbReports.map((r: Record<string, unknown>) => ({
+          id: String(r.id),
+          title: String(r.title),
+          year: String(r.year),
+          category: r.category as TransparencyReport["category"],
+          fileUrl: String(r.file_url || r.fileUrl),
+          fileSize: r.file_size ? String(r.file_size) : r.fileSize ? String(r.fileSize) : undefined,
+          description: r.description ? String(r.description) : undefined,
+        }));
+        setReports(nextReports);
+      } else if (fallbackCmsReports) {
+        nextReports = fallbackCmsReports;
+        setReports(nextReports);
+      }
+
+      // 11. Events (prefer dedicated table; fall back to cms_events JSON)
+      const { data: dbEvents, error: eventsErr } = await supabase.from("events").select("*");
+      if (!eventsErr && Array.isArray(dbEvents) && (dbEvents.length > 0 || remoteManaged.includes("events"))) {
+        nextEvents = dbEvents.map((evt: Record<string, unknown>) => ({
+          id: String(evt.id),
+          title: String(evt.title),
+          category: evt.category as CommunityEvent["category"],
+          date: String(evt.date),
+          time: evt.time ? String(evt.time) : undefined,
+          location: String(evt.location),
+          centerName: evt.center_name
+            ? String(evt.center_name)
+            : evt.centerName
+            ? String(evt.centerName)
+            : undefined,
+          description: String(evt.description || ""),
+          image: evt.image ? String(evt.image) : undefined,
+          status: (evt.status as CommunityEvent["status"]) || "upcoming",
+          coordinatorName: evt.coordinator_name
+            ? String(evt.coordinator_name)
+            : evt.coordinatorName
+            ? String(evt.coordinatorName)
+            : undefined,
+          coordinatorContact: evt.coordinator_contact
+            ? String(evt.coordinator_contact)
+            : evt.coordinatorContact
+            ? String(evt.coordinatorContact)
+            : undefined,
+        }));
+        setEvents(nextEvents);
+      } else if (fallbackCmsEvents) {
+        nextEvents = fallbackCmsEvents;
+        setEvents(nextEvents);
+      }
+
+      saveToLocalCache({
+        stories: nextStories,
+        gallery: nextGallery,
+        programs: nextPrograms,
+        impactStats: nextImpactStats,
+        testimonials: nextTestimonials,
+        homepageHero: nextHomepageHero,
+        siteSettings: nextSiteSettings,
+        siteContent: nextSiteContent,
+        centers: nextCenters,
+        teamMembers: nextTeamMembers,
+        reports: nextReports,
+        events: nextEvents,
+      });
     } catch (err) {
       console.warn("Could not sync from Supabase cloud (running with local cache):", err);
     } finally {
       setIsSyncing(false);
     }
-  }, [isCloudConnected]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCloudConnected, isAuthenticated]);
 
   useEffect(() => {
     if (isCloudConnected) {
-      syncWithCloud();
+      void syncWithCloud();
+    } else if (!isAuthenticated) {
+      setInquiries([]);
     }
-  }, [isCloudConnected, syncWithCloud]);
+  }, [isCloudConnected, isAuthenticated, syncWithCloud]);
 
   // Dynamically synchronize Favicon and Document Title
   useEffect(() => {
     if (siteSettings.siteFavicon) {
+      const safeIcon = safeAssetUrl(siteSettings.siteFavicon, {
+        allowImageDataUrl: true,
+        fallback: "/favicon.ico",
+      });
       let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
       if (!link) {
         link = document.createElement("link");
         link.rel = "icon";
         document.head.appendChild(link);
       }
-      link.href = siteSettings.siteFavicon;
+      link.href = safeIcon;
     }
     if (siteSettings.siteName) {
       document.title = siteSettings.siteTagline
@@ -712,328 +895,454 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [siteSettings.siteFavicon, siteSettings.siteName, siteSettings.siteTagline]);
 
   // ================= HOMEPAGE HERO UPDATE =================
-  const updateHomepageHero = async (heroUpdate: Partial<HomepageHero>) => {
-    const updated: HomepageHero = { ...homepageHero, ...heroUpdate };
-    setHomepageHero(updated);
-
-    // Keep heroSlides[0] synchronized for backwards compatibility
-    const updatedSlides = [...heroSlides];
-    if (updatedSlides.length > 0) {
-      updatedSlides[0] = {
-        ...updatedSlides[0],
-        title: `${updated.highlightWord ? updated.highlightWord + " " : ""}${updated.title}`,
-        description: updated.description,
-        image: updated.image,
-      };
-      setHeroSlides(updatedSlides);
-    }
-
-    saveToLocalCache({ homepageHero: updated, heroSlides: updatedSlides });
-
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([
-          {
-            key: "homepage_hero",
-            value: updated,
-          },
+  const updateHomepageHero = async (heroUpdate: Partial<HomepageHero>): Promise<boolean> => {
+    const updated = sanitizeHomepageHero({ ...homepageHero, ...heroUpdate });
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("site_settings").upsert([
+          { key: "homepage_hero", value: updated },
         ]);
-      } catch (err) {
-        console.warn("Could not save homepage_hero to Supabase (using local cache):", err);
+        assertSupabaseOk(error, "Could not update Home Banner");
       }
+      setHomepageHero(updated);
+      saveToLocalCache({ homepageHero: updated });
+      toast.success("Homepage photo & text updated successfully!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to save Home Banner", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Homepage photo & text updated successfully!");
   };
 
   // ================= STORIES CRUD =================
-  const addStory = async (newStoryData: Omit<Story, "id"> & { id?: string }) => {
-    const slug = newStoryData.id || newStoryData.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "") + `-${Date.now().toString().slice(-4)}`;
+  const addStory = async (newStoryData: Omit<Story, "id"> & { id?: string }): Promise<boolean> => {
+    const slug =
+      newStoryData.id ||
+      `${newStoryData.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "")}-${Date.now().toString().slice(-4)}`;
     const fullStory: Story = {
       ...newStoryData,
       id: slug,
+      image: safeAssetUrl(newStoryData.image, { allowImageDataUrl: true }),
     };
-    const updatedList = [fullStory, ...stories];
-    setStories(updatedList);
-    saveToLocalCache({ stories: updatedList });
 
-    if (isCloudConnected && supabase) {
-      const { error } = await supabase.from("stories").insert([fullStory]);
-      if (error) console.error("Supabase insert story error:", error);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("stories").insert([fullStory]);
+        assertSupabaseOk(error, "Could not publish story");
+      }
+      const updatedList = [fullStory, ...stories];
+      setStories(updatedList);
+      saveToLocalCache({ stories: updatedList });
+      toast.success("Story added successfully!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to publish story", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Story added successfully!");
   };
 
-  const updateStory = async (id: string, updatedFields: Partial<Story>) => {
-    const updatedList = stories.map((s) => (s.id === id ? { ...s, ...updatedFields } : s));
-    setStories(updatedList);
-    saveToLocalCache({ stories: updatedList });
+  const updateStory = async (id: string, updatedFields: Partial<Story>): Promise<boolean> => {
+    const sanitizedFields =
+      updatedFields.image !== undefined
+        ? { ...updatedFields, image: safeAssetUrl(updatedFields.image, { allowImageDataUrl: true }) }
+        : updatedFields;
 
-    if (isCloudConnected && supabase) {
-      const { error } = await supabase.from("stories").update(updatedFields).eq("id", id);
-      if (error) console.error("Supabase update story error:", error);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("stories").update(sanitizedFields).eq("id", id);
+        assertSupabaseOk(error, "Could not update story");
+      }
+      const updatedList = stories.map((s) => (s.id === id ? { ...s, ...sanitizedFields } : s));
+      setStories(updatedList);
+      saveToLocalCache({ stories: updatedList });
+      toast.success("Story updated successfully!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update story", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Story updated successfully!");
   };
 
-  const deleteStory = async (id: string) => {
-    const updatedList = stories.filter((s) => s.id !== id);
-    setStories(updatedList);
-
-    // Track deleted dummy IDs so they never resurrect from initial defaults
-    const newDeletedIds = Array.from(new Set([...deletedStoryIds, id]));
-    setDeletedStoryIds(newDeletedIds);
-    localStorage.setItem(DELETED_STORIES_KEY, JSON.stringify(newDeletedIds));
-    localStorage.setItem(STORIES_MANAGED_KEY, "true");
-
-    saveToLocalCache({ stories: updatedList });
-
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("stories").delete().eq("id", id);
-        await supabase.from("site_settings").upsert({
+  const deleteStory = async (id: string): Promise<boolean> => {
+    const newDeletedIds = Array.from(new Set([...deletedStoryIdsRef.current, id]));
+    try {
+      if (isCloudConnected && supabase) {
+        const { error: delErr } = await supabase.from("stories").delete().eq("id", id);
+        assertSupabaseOk(delErr, "Could not delete story");
+        const { error: setErr } = await supabase.from("site_settings").upsert({
           key: "cms_deleted_stories",
           value: newDeletedIds,
         });
-      } catch (err) {
-        console.error("Supabase delete story error:", err);
+        assertSupabaseOk(setErr, "Could not record deleted story");
       }
+      const updatedList = stories.filter((s) => s.id !== id);
+      setStories(updatedList);
+      deletedStoryIdsRef.current = newDeletedIds;
+      setDeletedStoryIds(newDeletedIds);
+      localStorage.setItem(DELETED_STORIES_KEY, JSON.stringify(newDeletedIds));
+      localStorage.setItem(STORIES_MANAGED_KEY, "true");
+      await markCollectionManaged("stories");
+      saveToLocalCache({ stories: updatedList });
+      toast.success("Story deleted");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete story", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Story deleted");
   };
 
-  const clearAllDemoStories = async () => {
+  const clearAllDemoStories = async (): Promise<boolean> => {
     const demoIds = ["priya-journey", "lakshmi-relief", "ramesh-entrepreneur", "digital-literacy"];
-    const updatedList = stories.filter((s) => !demoIds.includes(s.id));
-    setStories(updatedList);
-
-    const newDeletedIds = Array.from(new Set([...deletedStoryIds, ...demoIds]));
-    setDeletedStoryIds(newDeletedIds);
-    localStorage.setItem(DELETED_STORIES_KEY, JSON.stringify(newDeletedIds));
-    localStorage.setItem(STORIES_MANAGED_KEY, "true");
-
-    saveToLocalCache({ stories: updatedList });
-
-    if (isCloudConnected && supabase) {
-      try {
-        for (const id of demoIds) {
-          await supabase.from("stories").delete().eq("id", id);
-        }
-        await supabase.from("site_settings").upsert({
+    const newDeletedIds = Array.from(new Set([...deletedStoryIdsRef.current, ...demoIds]));
+    try {
+      if (isCloudConnected && supabase) {
+        const { error: delErr } = await supabase.from("stories").delete().in("id", demoIds);
+        assertSupabaseOk(delErr, "Could not remove sample stories");
+        const { error: setErr } = await supabase.from("site_settings").upsert({
           key: "cms_deleted_stories",
           value: newDeletedIds,
         });
-      } catch (err) {
-        console.error("Supabase clear demo stories error:", err);
+        assertSupabaseOk(setErr, "Could not save demo removal state");
       }
+      const updatedList = stories.filter((s) => !demoIds.includes(s.id));
+      setStories(updatedList);
+      deletedStoryIdsRef.current = newDeletedIds;
+      setDeletedStoryIds(newDeletedIds);
+      localStorage.setItem(DELETED_STORIES_KEY, JSON.stringify(newDeletedIds));
+      localStorage.setItem(STORIES_MANAGED_KEY, "true");
+      await markCollectionManaged("stories");
+      saveToLocalCache({ stories: updatedList });
+      toast.success("All sample demo stories removed");
+      return true;
+    } catch (err) {
+      toast.error("Failed to remove sample stories", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("All sample demo stories removed");
   };
 
-  const restoreDemoStories = async () => {
-    setDeletedStoryIds([]);
-    localStorage.removeItem(DELETED_STORIES_KEY);
-    localStorage.removeItem(STORIES_MANAGED_KEY);
-
-    const demoIds = ["priya-journey", "lakshmi-relief", "ramesh-entrepreneur", "digital-literacy"];
-    const nonDemo = stories.filter((s) => !demoIds.includes(s.id));
-    const merged = [...initialStories, ...nonDemo];
-    setStories(merged);
-    saveToLocalCache({ stories: merged });
-
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert({
+  const restoreDemoStories = async (): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error: setErr } = await supabase.from("site_settings").upsert({
           key: "cms_deleted_stories",
           value: [],
         });
-      } catch (err) {
-        console.error("Supabase restore demo stories error:", err);
+        assertSupabaseOk(setErr, "Could not restore demo stories");
+        const { error: insErr } = await supabase.from("stories").upsert(initialStories);
+        assertSupabaseOk(insErr, "Could not re-seed demo stories");
       }
+      deletedStoryIdsRef.current = [];
+      setDeletedStoryIds([]);
+      localStorage.removeItem(DELETED_STORIES_KEY);
+      localStorage.removeItem(STORIES_MANAGED_KEY);
+
+      const demoIds = new Set(initialStories.map((s) => s.id));
+      const nonDemo = stories.filter((s) => !demoIds.has(s.id));
+      const merged = [...initialStories, ...nonDemo];
+      setStories(merged);
+      saveToLocalCache({ stories: merged });
+      toast.success("Demo stories restored");
+      return true;
+    } catch (err) {
+      toast.error("Failed to restore sample stories", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Demo stories restored");
   };
 
   // ================= GALLERY CRUD =================
-  const addGalleryImage = async (newImg: GalleryImage) => {
-    const updatedList = [newImg, ...gallery];
-    setGallery(updatedList);
-    saveToLocalCache({ gallery: updatedList });
+  const addGalleryImage = async (newImg: GalleryImage): Promise<boolean> => {
+    const record: GalleryImage = {
+      ...newImg,
+      id: newImg.id || createUniqueId("gal"),
+      src: safeAssetUrl(newImg.src, { allowImageDataUrl: true }),
+    };
 
-    if (isCloudConnected && supabase) {
-      const { error } = await supabase.from("gallery").insert([newImg]);
-      if (error) console.error("Supabase insert gallery error:", error);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("gallery").insert([
+          {
+            id: record.id,
+            src: record.src,
+            title: record.title,
+            category: record.category,
+            size: record.size || "medium",
+          },
+        ]);
+        assertSupabaseOk(error, "Could not add gallery photo");
+      }
+      const updatedList = [record, ...gallery];
+      setGallery(updatedList);
+      saveToLocalCache({ gallery: updatedList });
+      await markCollectionManaged("gallery");
+      toast.success("Image added to gallery!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to add gallery photo", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Image added to gallery!");
   };
 
-  const updateGalleryImage = async (index: number, updatedFields: Partial<GalleryImage>) => {
-    const updatedList = gallery.map((item, i) => (i === index ? { ...item, ...updatedFields } : item));
-    setGallery(updatedList);
-    saveToLocalCache({ gallery: updatedList });
-
-    if (isCloudConnected && supabase && gallery[index]?.src) {
-      await supabase.from("gallery").update(updatedFields).eq("src", gallery[index].src);
-    }
-    toast.success("Gallery item updated!");
-  };
-
-  const deleteGalleryImage = async (index: number) => {
+  const updateGalleryImage = async (index: number, updatedFields: Partial<GalleryImage>): Promise<boolean> => {
     const target = gallery[index];
-    const updatedList = gallery.filter((_, i) => i !== index);
-    setGallery(updatedList);
-    saveToLocalCache({ gallery: updatedList });
+    if (!target) return false;
+    const sanitized =
+      updatedFields.src !== undefined
+        ? { ...updatedFields, src: safeAssetUrl(updatedFields.src, { allowImageDataUrl: true }) }
+        : updatedFields;
 
-    if (isCloudConnected && supabase && target?.src) {
-      await supabase.from("gallery").delete().eq("src", target.src);
+    try {
+      if (isCloudConnected && supabase) {
+        const payload: Record<string, unknown> = {};
+        if (sanitized.title !== undefined) payload.title = sanitized.title;
+        if (sanitized.category !== undefined) payload.category = sanitized.category;
+        if (sanitized.src !== undefined) payload.src = sanitized.src;
+        if (sanitized.size !== undefined) payload.size = sanitized.size;
+
+        const query = target.id && !target.id.startsWith("gal-cached-")
+          ? supabase.from("gallery").update(payload).eq("id", target.id)
+          : supabase.from("gallery").update(payload).eq("src", target.src);
+        const { error } = await query;
+        assertSupabaseOk(error, "Could not update gallery photo");
+      }
+      const updatedList = gallery.map((item, i) => (i === index ? { ...item, ...sanitized } : item));
+      setGallery(updatedList);
+      saveToLocalCache({ gallery: updatedList });
+      await markCollectionManaged("gallery");
+      toast.success("Gallery item updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update gallery photo", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Image removed from gallery");
+  };
+
+  const deleteGalleryImage = async (index: number): Promise<boolean> => {
+    const target = gallery[index];
+    if (!target) return false;
+
+    try {
+      if (isCloudConnected && supabase) {
+        const query = target.id && !target.id.startsWith("gal-cached-")
+          ? supabase.from("gallery").delete().eq("id", target.id)
+          : supabase.from("gallery").delete().eq("src", target.src);
+        const { error } = await query;
+        assertSupabaseOk(error, "Could not remove gallery photo");
+      }
+      const updatedList = gallery.filter((_, i) => i !== index);
+      setGallery(updatedList);
+      saveToLocalCache({ gallery: updatedList });
+      await markCollectionManaged("gallery");
+      toast.success("Image removed from gallery");
+      return true;
+    } catch (err) {
+      toast.error("Failed to remove gallery photo", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
+    }
   };
 
   // ================= PROGRAMS CRUD =================
-  const addProgram = async (prog: Program) => {
-    const id = prog.id || prog.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const newProg = { ...prog, id };
-    const updatedList = [...programs, newProg];
-    setPrograms(updatedList);
-    saveToLocalCache({ programs: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("programs").insert([newProg]);
-    }
-    toast.success("Program added successfully!");
-  };
-
-  const updateProgram = async (id: string, updatedFields: Partial<Program>) => {
-    const updatedList = programs.map((p) => (p.id === id ? { ...p, ...updatedFields } : p));
-    setPrograms(updatedList);
-    saveToLocalCache({ programs: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("programs").update(updatedFields).eq("id", id);
-    }
-    toast.success("Program updated!");
-  };
-
-  const deleteProgram = async (id: string) => {
-    const updatedList = programs.filter((p) => p.id !== id);
-    setPrograms(updatedList);
-    saveToLocalCache({ programs: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("programs").delete().eq("id", id);
-    }
-    toast.success("Program deleted");
-  };
-
-  // ================= IMPACT STATS & HERO SLIDES =================
-  const updateImpactStat = async (id: string, updatedFields: Partial<DynamicImpactStat>) => {
-    const updatedList = impactStats.map((stat) => (stat.id === id ? { ...stat, ...updatedFields } : stat));
-    setImpactStats(updatedList);
-    saveToLocalCache({ impactStats: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("impact_stats").update(updatedFields).eq("id", id);
-    }
-    toast.success("Impact stat updated!");
-  };
-
-  const updateHeroSlide = async (index: number, updatedFields: Partial<DynamicHeroSlide>) => {
-    const updatedList = heroSlides.map((slide, i) => (i === index ? { ...slide, ...updatedFields } : slide));
-    setHeroSlides(updatedList);
-
-    // If updating index 0, also mirror to homepageHero
-    if (index === 0) {
-      const s0 = updatedList[0];
-      setHomepageHero((prev) => ({
-        ...prev,
-        title: s0.title ? s0.title.replace(/^Intentional\s*/i, "") : prev.title,
-        description: s0.description || prev.description,
-        image: s0.image || prev.image,
-      }));
-    }
-
-    saveToLocalCache({ heroSlides: updatedList });
-
-    if (isCloudConnected && supabase && heroSlides[index]?.id) {
-      await supabase.from("hero_slides").update(updatedFields).eq("id", heroSlides[index].id);
-    }
-    toast.success("Hero slide updated!");
-  };
-
-  const addHeroSlide = async (slide: DynamicHeroSlide) => {
-    const newSlide = {
-      ...slide,
-      id: `slide-${Date.now()}`,
+  const addProgram = async (prog: Program): Promise<boolean> => {
+    const id = prog.id || prog.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || createUniqueId("prog");
+    const newProg: Program = {
+      ...prog,
+      id,
+      image: prog.image ? safeAssetUrl(prog.image, { allowImageDataUrl: true }) : "",
+      href: safeHref(prog.href, { fallback: "/programs" }),
     };
-    const updatedList = [...heroSlides, newSlide];
-    setHeroSlides(updatedList);
-    saveToLocalCache({ heroSlides: updatedList });
 
-    if (isCloudConnected && supabase) {
-      await supabase.from("hero_slides").insert([newSlide]);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("programs").insert([newProg]);
+        assertSupabaseOk(error, "Could not add program");
+      }
+      const updatedList = [...programs, newProg];
+      setPrograms(updatedList);
+      saveToLocalCache({ programs: updatedList });
+      await markCollectionManaged("programs");
+      toast.success("Program added successfully!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to add program", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("New hero slide added!");
   };
 
-  const deleteHeroSlide = async (index: number) => {
-    const target = heroSlides[index];
-    const updatedList = heroSlides.filter((_, i) => i !== index);
-    setHeroSlides(updatedList);
-    saveToLocalCache({ heroSlides: updatedList });
-
-    if (isCloudConnected && supabase && target?.id) {
-      await supabase.from("hero_slides").delete().eq("id", target.id);
+  const updateProgram = async (id: string, updatedFields: Partial<Program>): Promise<boolean> => {
+    const sanitized: Partial<Program> = { ...updatedFields };
+    if (sanitized.image !== undefined) {
+      sanitized.image = safeAssetUrl(sanitized.image, { allowImageDataUrl: true });
     }
-    toast.success("Hero slide removed");
+    if (sanitized.href !== undefined) {
+      sanitized.href = safeHref(sanitized.href, { fallback: "/programs" });
+    }
+
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("programs").update(sanitized).eq("id", id);
+        assertSupabaseOk(error, "Could not update program");
+      }
+      const updatedList = programs.map((p) => (p.id === id ? { ...p, ...sanitized } : p));
+      setPrograms(updatedList);
+      saveToLocalCache({ programs: updatedList });
+      await markCollectionManaged("programs");
+      toast.success("Program updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update program", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
+    }
+  };
+
+  const deleteProgram = async (id: string): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("programs").delete().eq("id", id);
+        assertSupabaseOk(error, "Could not delete program");
+      }
+      const updatedList = programs.filter((p) => p.id !== id);
+      setPrograms(updatedList);
+      saveToLocalCache({ programs: updatedList });
+      await markCollectionManaged("programs");
+      toast.success("Program deleted");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete program", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
+    }
+  };
+
+  // ================= IMPACT STATS =================
+  const updateImpactStat = async (id: string, updatedFields: Partial<DynamicImpactStat>): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const dbPayload: Record<string, unknown> = {};
+        if (updatedFields.value !== undefined) dbPayload.value = updatedFields.value;
+        if (updatedFields.label !== undefined) dbPayload.label = updatedFields.label;
+        if (updatedFields.iconName !== undefined) dbPayload.icon_name = updatedFields.iconName;
+        const { error } = await supabase.from("impact_stats").update(dbPayload).eq("id", id);
+        assertSupabaseOk(error, "Could not update impact stat");
+      }
+      const updatedList = impactStats.map((stat) => (stat.id === id ? { ...stat, ...updatedFields } : stat));
+      setImpactStats(updatedList);
+      saveToLocalCache({ impactStats: updatedList });
+      toast.success("Impact stat updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update impact stat", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
+    }
   };
 
   // ================= TESTIMONIALS CRUD =================
-  const addTestimonial = async (t: Omit<DynamicTestimonial, "id">) => {
+  const addTestimonial = async (t: Omit<DynamicTestimonial, "id">): Promise<boolean> => {
     const newTestimonial: DynamicTestimonial = {
       ...t,
-      id: `testim-${Date.now()}`,
+      id: createUniqueId("testim"),
     };
-    const updatedList = [newTestimonial, ...testimonials];
-    setTestimonials(updatedList);
-    saveToLocalCache({ testimonials: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("testimonials").insert([newTestimonial]);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("testimonials").insert([newTestimonial]);
+        assertSupabaseOk(error, "Could not add quote");
+      }
+      const updatedList = [newTestimonial, ...testimonials];
+      setTestimonials(updatedList);
+      saveToLocalCache({ testimonials: updatedList });
+      await markCollectionManaged("testimonials");
+      toast.success("Testimonial added!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to add quote", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Testimonial added!");
   };
 
-  const updateTestimonial = async (id: string, updatedFields: Partial<DynamicTestimonial>) => {
-    const updatedList = testimonials.map((t) => (t.id === id ? { ...t, ...updatedFields } : t));
-    setTestimonials(updatedList);
-    saveToLocalCache({ testimonials: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("testimonials").update(updatedFields).eq("id", id);
+  const updateTestimonial = async (id: string, updatedFields: Partial<DynamicTestimonial>): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("testimonials").update(updatedFields).eq("id", id);
+        assertSupabaseOk(error, "Could not update quote");
+      }
+      const updatedList = testimonials.map((t) => (t.id === id ? { ...t, ...updatedFields } : t));
+      setTestimonials(updatedList);
+      saveToLocalCache({ testimonials: updatedList });
+      await markCollectionManaged("testimonials");
+      toast.success("Testimonial updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update quote", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Testimonial updated!");
   };
 
-  const deleteTestimonial = async (id: string) => {
-    const updatedList = testimonials.filter((t) => t.id !== id);
-    setTestimonials(updatedList);
-    saveToLocalCache({ testimonials: updatedList });
-
-    if (isCloudConnected && supabase) {
-      await supabase.from("testimonials").delete().eq("id", id);
+  const deleteTestimonial = async (id: string): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("testimonials").delete().eq("id", id);
+        assertSupabaseOk(error, "Could not delete quote");
+      }
+      const updatedList = testimonials.filter((t) => t.id !== id);
+      setTestimonials(updatedList);
+      saveToLocalCache({ testimonials: updatedList });
+      await markCollectionManaged("testimonials");
+      toast.success("Testimonial deleted");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete quote", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Testimonial deleted");
   };
 
   // ================= SITE SETTINGS =================
-  const updateSiteSettings = async (settingsUpdate: Partial<SiteSettings>) => {
+  const updateSiteSettings = async (settingsUpdate: Partial<SiteSettings>): Promise<boolean> => {
     const updated = { ...siteSettings, ...settingsUpdate };
-    setSiteSettings(updated);
-    saveToLocalCache({ siteSettings: updated });
+    if (updated.siteLogo) {
+      updated.siteLogo = safeAssetUrl(updated.siteLogo, { allowImageDataUrl: true });
+    }
+    if (updated.siteFavicon) {
+      updated.siteFavicon = safeAssetUrl(updated.siteFavicon, { allowImageDataUrl: true, fallback: "/favicon.ico" });
+    }
+    if (updated.upiQrImage) {
+      updated.upiQrImage = safeAssetUrl(updated.upiQrImage, { allowImageDataUrl: true });
+    }
+    if (updated.announcementLink) {
+      updated.announcementLink = safeHref(updated.announcementLink, { fallback: "/impact" });
+    }
 
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("site_settings").upsert([
           {
             key: "branding_info",
             value: {
@@ -1074,72 +1383,76 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             },
           },
         ]);
-      } catch (err) {
-        console.warn("Could not save site_settings to Supabase (using local cache):", err);
+        assertSupabaseOk(error, "Could not update site settings");
       }
+      setSiteSettings(updated);
+      saveToLocalCache({ siteSettings: updated });
+      toast.success("Site settings updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update settings", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Site settings updated!");
   };
 
   // ================= FULL SITE PAGE CONTENT =================
-  const updateSiteContent = async (contentUpdate: Partial<SiteContent>) => {
+  const updateSiteContent = async (contentUpdate: Partial<SiteContent>): Promise<boolean> => {
     const updated = mergeSiteContent({ ...siteContent, ...contentUpdate });
-    setSiteContent(updated);
-    saveToLocalCache({ siteContent: updated });
-
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([
-          {
-            key: "site_content",
-            value: updated,
-          },
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("site_settings").upsert([
+          { key: "site_content", value: updated },
         ]);
-      } catch (err) {
-        console.warn("Could not save site_content to Supabase (using local cache):", err);
+        assertSupabaseOk(error, "Could not save page content");
       }
+      setSiteContent(updated);
+      saveToLocalCache({ siteContent: updated });
+      toast.success("Website page content saved!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to save page content", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Website page content saved!");
   };
 
   // ================= INQUIRIES & SUBMISSIONS =================
   const addInquiry = async (inquiryData: Omit<Inquiry, "id" | "status" | "createdAt">) => {
+    const id = createUniqueId("inq");
     const newInquiry: Inquiry = {
       ...inquiryData,
-      id: `inq-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id,
       status: "new",
       createdAt: new Date().toISOString(),
     };
-    const updatedList = [newInquiry, ...inquiries];
-    setInquiries(updatedList);
-    saveToLocalCache({ inquiries: updatedList });
 
     if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("inquiries").insert([
-          {
-            type: newInquiry.type,
-            name: newInquiry.name,
-            email: newInquiry.email,
-            phone: newInquiry.phone,
-            message: newInquiry.message,
-            data: newInquiry.data,
-            status: newInquiry.status,
-          },
-        ]);
-      } catch (err) {
-        console.warn("Could not save inquiry to Supabase:", err);
-      }
+      const { error } = await supabase.from("inquiries").insert([
+        {
+          id: newInquiry.id,
+          type: newInquiry.type,
+          name: newInquiry.name,
+          email: newInquiry.email,
+          phone: newInquiry.phone,
+          message: newInquiry.message,
+          data: newInquiry.data ?? {},
+          status: newInquiry.status,
+        },
+      ]);
+      assertSupabaseOk(error, "Could not submit form");
+    }
+
+    if (isAuthenticated) {
+      setInquiries((prev) => [newInquiry, ...prev]);
     }
   };
 
-  const updateInquiry = async (id: string, updated: Partial<Inquiry>) => {
-    const updatedList = inquiries.map((i) => (i.id === id ? { ...i, ...updated } : i));
-    setInquiries(updatedList);
-    saveToLocalCache({ inquiries: updatedList });
-
-    if (isCloudConnected && supabase) {
-      try {
+  const updateInquiry = async (id: string, updated: Partial<Inquiry>): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
         const payload: Record<string, unknown> = {};
         if (updated.type !== undefined) payload.type = updated.type;
         if (updated.name !== undefined) payload.name = updated.name;
@@ -1149,307 +1462,422 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (updated.data !== undefined) payload.data = updated.data;
         if (updated.status !== undefined) payload.status = updated.status;
 
-        await supabase.from("inquiries").update(payload).eq("id", id);
-      } catch (err) {
-        console.warn("Could not update inquiry in Supabase:", err);
+        const { error } = await supabase.from("inquiries").update(payload).eq("id", id);
+        assertSupabaseOk(error, "Could not update inquiry");
       }
+      setInquiries((prev) => prev.map((i) => (i.id === id ? { ...i, ...updated } : i)));
+      toast.success("Inquiry updated successfully");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update inquiry", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Inquiry updated successfully");
   };
 
-  const updateInquiryStatus = async (id: string, status: Inquiry["status"]) => {
-    const updatedList = inquiries.map((i) => (i.id === id ? { ...i, status } : i));
-    setInquiries(updatedList);
-    saveToLocalCache({ inquiries: updatedList });
-
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("inquiries").update({ status }).eq("id", id);
-      } catch (err) {
-        console.warn("Could not update inquiry in Supabase:", err);
+  const updateInquiryStatus = async (id: string, status: Inquiry["status"]): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("inquiries").update({ status }).eq("id", id);
+        assertSupabaseOk(error, "Could not update inquiry status");
       }
+      setInquiries((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
+      toast.success(
+        `Marked as ${status === "new" ? "Needs Reply" : status === "in_progress" ? "In Progress" : "Replied"}`
+      );
+      return true;
+    } catch (err) {
+      toast.error("Failed to update status", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success(
-      `Marked as ${status === "new" ? "Needs Reply" : status === "in_progress" ? "In Progress" : "Replied"}`
-    );
   };
 
-  const deleteInquiry = async (id: string) => {
-    const updatedList = inquiries.filter((i) => i.id !== id);
-    setInquiries(updatedList);
-    saveToLocalCache({ inquiries: updatedList });
-
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("inquiries").delete().eq("id", id);
-      } catch (err) {
-        console.warn("Could not delete inquiry in Supabase:", err);
+  const deleteInquiry = async (id: string): Promise<boolean> => {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("inquiries").delete().eq("id", id);
+        assertSupabaseOk(error, "Could not delete inquiry");
       }
+      setInquiries((prev) => prev.filter((i) => i.id !== id));
+      toast.success("Inquiry removed");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete inquiry", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Inquiry removed");
   };
 
   // ================= CENTERS CRUD =================
-  const addCenter = async (newCenter: Center) => {
+  const addCenter = async (newCenter: Center): Promise<boolean> => {
     const [hydratedCenter] = hydrateCenters([newCenter]);
     const updated = [...centers, hydratedCenter];
     const serialized = serializeCenters(updated);
-    setCenters(updated);
-    saveToLocalCache({ centers: updated });
 
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
-        await supabase.from("centers").insert([serializeCenters([hydratedCenter])[0]]);
-      } catch (err) {
-        console.warn("Supabase centers sync notice:", err);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error: rowErr } = await supabase.from("centers").insert([toSupabaseCenterRow(hydratedCenter)]);
+        if (rowErr) {
+          // Fallback to cms_centers JSON setting if DB table hasn't been migrated yet
+          const { error: setErr } = await supabase
+            .from("site_settings")
+            .upsert([{ key: "cms_centers", value: serialized }]);
+          assertSupabaseOk(setErr, "Could not save learning center");
+        } else {
+          await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
+        }
       }
+      setCenters(updated);
+      saveToLocalCache({ centers: updated });
+      await markCollectionManaged("centers");
+      toast.success("Learning center created successfully!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to create learning center", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Learning center created successfully!");
   };
 
-  const updateCenter = async (id: string, updatedFields: Partial<Center>) => {
+  const updateCenter = async (id: string, updatedFields: Partial<Center>): Promise<boolean> => {
     const updated = hydrateCenters(
       centers.map((c) => (c.id === id ? { ...c, ...updatedFields } : c))
     );
     const serialized = serializeCenters(updated);
-    setCenters(updated);
-    saveToLocalCache({ centers: updated });
+    const updatedCenter = updated.find((c) => c.id === id);
 
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
-        const updatedRecord = serialized.find((c) => c.id === id);
-        await supabase.from("centers").update(updatedRecord || updatedFields).eq("id", id);
-      } catch (err) {
-        console.warn("Supabase centers sync notice:", err);
+    try {
+      if (isCloudConnected && supabase && updatedCenter) {
+        const { error: rowErr } = await supabase
+          .from("centers")
+          .upsert([toSupabaseCenterRow(updatedCenter)]);
+        if (rowErr) {
+          const { error: setErr } = await supabase
+            .from("site_settings")
+            .upsert([{ key: "cms_centers", value: serialized }]);
+          assertSupabaseOk(setErr, "Could not update learning center");
+        } else {
+          await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
+        }
       }
+      setCenters(updated);
+      saveToLocalCache({ centers: updated });
+      await markCollectionManaged("centers");
+      toast.success("Center details updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update center", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Center details updated!");
   };
 
-  const deleteCenter = async (id: string) => {
+  const deleteCenter = async (id: string): Promise<boolean> => {
     const updated = centers.filter((c) => c.id !== id);
     const serialized = serializeCenters(updated);
-    setCenters(updated);
-    saveToLocalCache({ centers: updated });
 
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([{ key: "cms_centers", value: serialized }]);
-        await supabase.from("centers").delete().eq("id", id);
-      } catch (err) {
-        console.warn("Supabase centers sync notice:", err);
+    try {
+      if (isCloudConnected && supabase) {
+        const { error: delErr } = await supabase.from("centers").delete().eq("id", id);
+        assertSupabaseOk(delErr, "Could not delete center");
+        const { error: setErr } = await supabase
+          .from("site_settings")
+          .upsert([{ key: "cms_centers", value: serialized }]);
+        assertSupabaseOk(setErr, "Could not update centers cache");
       }
+      setCenters(updated);
+      saveToLocalCache({ centers: updated });
+      await markCollectionManaged("centers");
+      toast.success("Center deleted");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete center", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Center deleted");
   };
 
   // ================= TEAM MEMBERS CRUD =================
-  const addTeamMember = async (member: Omit<DynamicTeamMember, "id"> & { id?: string }) => {
+  const addTeamMember = async (member: Omit<DynamicTeamMember, "id"> & { id?: string }): Promise<boolean> => {
     const newMember: DynamicTeamMember = {
       ...member,
-      id: member.id || `team-${Date.now()}`,
+      id: member.id || createUniqueId("team"),
+      image: safeAssetUrl(member.image, { allowImageDataUrl: true }),
     };
     const updated = [...teamMembers, newMember];
-    setTeamMembers(updated);
-    saveToLocalCache({ teamMembers: updated });
 
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("team_members").insert([newMember]);
+        assertSupabaseOk(error, "Could not add team member");
         await supabase.from("site_settings").upsert([{ key: "cms_team", value: updated }]);
-        await supabase.from("team_members").insert([newMember]);
-      } catch (err) {
-        console.warn("Supabase team sync notice:", err);
       }
+      setTeamMembers(updated);
+      saveToLocalCache({ teamMembers: updated });
+      await markCollectionManaged("teamMembers");
+      toast.success("Team member added!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to add team member", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Team member added!");
   };
 
-  const updateTeamMember = async (id: string, updatedFields: Partial<DynamicTeamMember>) => {
-    const updated = teamMembers.map((m) => (m.id === id ? { ...m, ...updatedFields } : m));
-    setTeamMembers(updated);
-    saveToLocalCache({ teamMembers: updated });
+  const updateTeamMember = async (id: string, updatedFields: Partial<DynamicTeamMember>): Promise<boolean> => {
+    const sanitized =
+      updatedFields.image !== undefined
+        ? { ...updatedFields, image: safeAssetUrl(updatedFields.image, { allowImageDataUrl: true }) }
+        : updatedFields;
+    const updated = teamMembers.map((m) => (m.id === id ? { ...m, ...sanitized } : m));
 
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("team_members").update(sanitized).eq("id", id);
+        assertSupabaseOk(error, "Could not update team member");
         await supabase.from("site_settings").upsert([{ key: "cms_team", value: updated }]);
-        await supabase.from("team_members").update(updatedFields).eq("id", id);
-      } catch (err) {
-        console.warn("Supabase team sync notice:", err);
       }
+      setTeamMembers(updated);
+      saveToLocalCache({ teamMembers: updated });
+      await markCollectionManaged("teamMembers");
+      toast.success("Team member updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update team member", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Team member updated!");
   };
 
-  const deleteTeamMember = async (id: string) => {
+  const deleteTeamMember = async (id: string): Promise<boolean> => {
     const updated = teamMembers.filter((m) => m.id !== id);
-    setTeamMembers(updated);
-    saveToLocalCache({ teamMembers: updated });
-
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("team_members").delete().eq("id", id);
+        assertSupabaseOk(error, "Could not remove team member");
         await supabase.from("site_settings").upsert([{ key: "cms_team", value: updated }]);
-        await supabase.from("team_members").delete().eq("id", id);
-      } catch (err) {
-        console.warn("Supabase team sync notice:", err);
       }
+      setTeamMembers(updated);
+      saveToLocalCache({ teamMembers: updated });
+      await markCollectionManaged("teamMembers");
+      toast.success("Team member removed");
+      return true;
+    } catch (err) {
+      toast.error("Failed to remove team member", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Team member removed");
   };
 
   // ================= TRANSPARENCY REPORTS CRUD =================
-  const addReport = async (report: Omit<TransparencyReport, "id"> & { id?: string }) => {
+  const addReport = async (report: Omit<TransparencyReport, "id"> & { id?: string }): Promise<boolean> => {
     const newReport: TransparencyReport = {
       ...report,
-      id: report.id || `rep-${Date.now()}`,
+      id: report.id || createUniqueId("rep"),
+      fileUrl: safeHref(report.fileUrl, { allowHash: false, fallback: "" }),
     };
     const updated = [...reports, newReport];
-    setReports(updated);
-    saveToLocalCache({ reports: updated });
 
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("reports").insert([
+          {
+            id: newReport.id,
+            title: newReport.title,
+            year: newReport.year,
+            category: newReport.category,
+            file_url: newReport.fileUrl,
+            file_size: newReport.fileSize,
+            description: newReport.description,
+          },
+        ]);
+        assertSupabaseOk(error, "Could not publish report");
         await supabase.from("site_settings").upsert([{ key: "cms_reports", value: updated }]);
-        await supabase.from("reports").insert([{
-          id: newReport.id,
-          title: newReport.title,
-          year: newReport.year,
-          category: newReport.category,
-          file_url: newReport.fileUrl,
-          file_size: newReport.fileSize,
-          description: newReport.description,
-        }]);
-      } catch (err) {
-        console.warn("Supabase reports sync notice:", err);
       }
+      setReports(updated);
+      saveToLocalCache({ reports: updated });
+      await markCollectionManaged("reports");
+      toast.success("Report published to transparency disclosures!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to publish report", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Report published to transparency disclosures!");
   };
 
-  const updateReport = async (id: string, updatedFields: Partial<TransparencyReport>) => {
-    const updated = reports.map((r) => (r.id === id ? { ...r, ...updatedFields } : r));
-    setReports(updated);
-    saveToLocalCache({ reports: updated });
+  const updateReport = async (id: string, updatedFields: Partial<TransparencyReport>): Promise<boolean> => {
+    const sanitized =
+      updatedFields.fileUrl !== undefined
+        ? { ...updatedFields, fileUrl: safeHref(updatedFields.fileUrl, { allowHash: false, fallback: "" }) }
+        : updatedFields;
+    const updated = reports.map((r) => (r.id === id ? { ...r, ...sanitized } : r));
 
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([{ key: "cms_reports", value: updated }]);
-        const dbFields: Record<string, unknown> = { ...updatedFields };
-        if (updatedFields.fileUrl !== undefined) dbFields.file_url = updatedFields.fileUrl;
-        if (updatedFields.fileSize !== undefined) dbFields.file_size = updatedFields.fileSize;
+    try {
+      if (isCloudConnected && supabase) {
+        const dbFields: Record<string, unknown> = { ...sanitized };
+        if (sanitized.fileUrl !== undefined) dbFields.file_url = sanitized.fileUrl;
+        if (sanitized.fileSize !== undefined) dbFields.file_size = sanitized.fileSize;
         delete dbFields.fileUrl;
         delete dbFields.fileSize;
-        await supabase.from("reports").update(dbFields).eq("id", id);
-      } catch (err) {
-        console.warn("Supabase reports sync notice:", err);
+        const { error } = await supabase.from("reports").update(dbFields).eq("id", id);
+        assertSupabaseOk(error, "Could not update report");
+        await supabase.from("site_settings").upsert([{ key: "cms_reports", value: updated }]);
       }
+      setReports(updated);
+      saveToLocalCache({ reports: updated });
+      await markCollectionManaged("reports");
+      toast.success("Report details updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update report", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Report details updated!");
   };
 
-  const deleteReport = async (id: string) => {
+  const deleteReport = async (id: string): Promise<boolean> => {
     const updated = reports.filter((r) => r.id !== id);
-    setReports(updated);
-    saveToLocalCache({ reports: updated });
-
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("reports").delete().eq("id", id);
+        assertSupabaseOk(error, "Could not delete report");
         await supabase.from("site_settings").upsert([{ key: "cms_reports", value: updated }]);
-        await supabase.from("reports").delete().eq("id", id);
-      } catch (err) {
-        console.warn("Supabase reports sync notice:", err);
       }
+      setReports(updated);
+      saveToLocalCache({ reports: updated });
+      await markCollectionManaged("reports");
+      toast.success("Report deleted");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete report", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Report deleted");
   };
 
   // ================= COMMUNITY EVENTS CRUD =================
-  const addEvent = async (event: Omit<CommunityEvent, "id"> & { id?: string }) => {
+  const addEvent = async (event: Omit<CommunityEvent, "id"> & { id?: string }): Promise<boolean> => {
     const newEvent: CommunityEvent = {
       ...event,
-      id: event.id || `evt-${Date.now()}`,
+      id: event.id || createUniqueId("evt"),
+      image: event.image ? safeAssetUrl(event.image, { allowImageDataUrl: true }) : "",
     };
     const updated = [...events, newEvent];
-    setEvents(updated);
-    saveToLocalCache({ events: updated });
 
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("events").insert([
+          {
+            id: newEvent.id,
+            title: newEvent.title,
+            category: newEvent.category,
+            date: newEvent.date,
+            time: newEvent.time,
+            location: newEvent.location,
+            center_name: newEvent.centerName,
+            description: newEvent.description,
+            image: newEvent.image,
+            status: newEvent.status,
+            coordinator_name: newEvent.coordinatorName,
+            coordinator_contact: newEvent.coordinatorContact,
+          },
+        ]);
+        assertSupabaseOk(error, "Could not add event");
         await supabase.from("site_settings").upsert([{ key: "cms_events", value: updated }]);
-        await supabase.from("events").insert([{
-          id: newEvent.id,
-          title: newEvent.title,
-          category: newEvent.category,
-          date: newEvent.date,
-          time: newEvent.time,
-          location: newEvent.location,
-          center_name: newEvent.centerName,
-          description: newEvent.description,
-          image: newEvent.image,
-          status: newEvent.status,
-          coordinator_name: newEvent.coordinatorName,
-          coordinator_contact: newEvent.coordinatorContact,
-        }]);
-      } catch (err) {
-        console.warn("Supabase events sync notice:", err);
       }
+      setEvents(updated);
+      saveToLocalCache({ events: updated });
+      await markCollectionManaged("events");
+      toast.success("Community camp/event announced!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to add event", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Community camp/event announced!");
   };
 
-  const updateEvent = async (id: string, updatedFields: Partial<CommunityEvent>) => {
-    const updated = events.map((e) => (e.id === id ? { ...e, ...updatedFields } : e));
-    setEvents(updated);
-    saveToLocalCache({ events: updated });
+  const updateEvent = async (id: string, updatedFields: Partial<CommunityEvent>): Promise<boolean> => {
+    const sanitized =
+      updatedFields.image !== undefined
+        ? { ...updatedFields, image: safeAssetUrl(updatedFields.image, { allowImageDataUrl: true }) }
+        : updatedFields;
+    const updated = events.map((e) => (e.id === id ? { ...e, ...sanitized } : e));
 
-    if (isCloudConnected && supabase) {
-      try {
-        await supabase.from("site_settings").upsert([{ key: "cms_events", value: updated }]);
-        const dbFields: Record<string, unknown> = { ...updatedFields };
-        if (updatedFields.centerName !== undefined) dbFields.center_name = updatedFields.centerName;
-        if (updatedFields.coordinatorName !== undefined) dbFields.coordinator_name = updatedFields.coordinatorName;
-        if (updatedFields.coordinatorContact !== undefined) dbFields.coordinator_contact = updatedFields.coordinatorContact;
+    try {
+      if (isCloudConnected && supabase) {
+        const dbFields: Record<string, unknown> = { ...sanitized };
+        if (sanitized.centerName !== undefined) dbFields.center_name = sanitized.centerName;
+        if (sanitized.coordinatorName !== undefined) dbFields.coordinator_name = sanitized.coordinatorName;
+        if (sanitized.coordinatorContact !== undefined) dbFields.coordinator_contact = sanitized.coordinatorContact;
         delete dbFields.centerName;
         delete dbFields.coordinatorName;
         delete dbFields.coordinatorContact;
-        await supabase.from("events").update(dbFields).eq("id", id);
-      } catch (err) {
-        console.warn("Supabase events sync notice:", err);
+        const { error } = await supabase.from("events").update(dbFields).eq("id", id);
+        assertSupabaseOk(error, "Could not update event");
+        await supabase.from("site_settings").upsert([{ key: "cms_events", value: updated }]);
       }
+      setEvents(updated);
+      saveToLocalCache({ events: updated });
+      await markCollectionManaged("events");
+      toast.success("Event details updated!");
+      return true;
+    } catch (err) {
+      toast.error("Failed to update event", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Event details updated!");
   };
 
-  const deleteEvent = async (id: string) => {
+  const deleteEvent = async (id: string): Promise<boolean> => {
     const updated = events.filter((e) => e.id !== id);
-    setEvents(updated);
-    saveToLocalCache({ events: updated });
-
-    if (isCloudConnected && supabase) {
-      try {
+    try {
+      if (isCloudConnected && supabase) {
+        const { error } = await supabase.from("events").delete().eq("id", id);
+        assertSupabaseOk(error, "Could not delete event");
         await supabase.from("site_settings").upsert([{ key: "cms_events", value: updated }]);
-        await supabase.from("events").delete().eq("id", id);
-      } catch (err) {
-        console.warn("Supabase events sync notice:", err);
       }
+      setEvents(updated);
+      saveToLocalCache({ events: updated });
+      await markCollectionManaged("events");
+      toast.success("Event deleted");
+      return true;
+    } catch (err) {
+      toast.error("Failed to delete event", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+      return false;
     }
-    toast.success("Event deleted");
   };
 
   // ================= BACKUPS & UTILS =================
   const exportDataJSON = () => {
+    // Export only CMS website content and settings (omit visitor inquiry PII)
     const dump = {
       stories,
       gallery,
       programs,
       impactStats,
       testimonials,
-      heroSlides,
       homepageHero,
       siteSettings,
       siteContent,
-      inquiries,
       centers: serializeCenters(centers),
       teamMembers,
       reports,
@@ -1459,52 +1887,208 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return JSON.stringify(dump, null, 2);
   };
 
-  const importDataJSON = (jsonString: string): boolean => {
+  const importDataJSON = async (jsonString: string): Promise<boolean> => {
     try {
       const data = JSON.parse(jsonString);
-      if (data.stories) setStories(data.stories);
-      if (data.gallery) setGallery(data.gallery);
-      if (data.programs) setPrograms(data.programs);
-      if (data.impactStats) setImpactStats(data.impactStats);
-      if (data.testimonials) setTestimonials(data.testimonials);
-      if (data.heroSlides) setHeroSlides(data.heroSlides);
-      if (data.homepageHero) setHomepageHero(data.homepageHero);
-      if (data.siteSettings) setSiteSettings(data.siteSettings);
-      if (data.siteContent) setSiteContent(mergeSiteContent(data.siteContent));
-      if (data.inquiries) setInquiries(data.inquiries);
-      const hydratedCenters = Array.isArray(data.centers) ? hydrateCenters(data.centers) : undefined;
-      if (hydratedCenters) setCenters(hydratedCenters);
-      if (data.teamMembers) setTeamMembers(data.teamMembers);
-      if (data.reports) setReports(data.reports);
-      if (data.events) setEvents(data.events);
+      if (!data || typeof data !== "object") {
+        throw new Error("Backup JSON root must be an object");
+      }
 
-      saveToLocalCache(hydratedCenters ? { ...data, centers: hydratedCenters } : data);
+      const nextStories = Array.isArray(data.stories)
+        ? data.stories
+            .filter((s: unknown): s is Story => Boolean(s && typeof s === "object" && "title" in s))
+            .map((s) => ({
+              ...s,
+              id: String(s.id || createUniqueId("story")),
+              image: safeAssetUrl(s.image, { allowImageDataUrl: true }),
+            }))
+        : stories;
+
+      const nextGallery = Array.isArray(data.gallery)
+        ? data.gallery
+            .filter((g: unknown): g is GalleryImage => Boolean(g && typeof g === "object" && "src" in g))
+            .map((g, idx) => ({
+              ...g,
+              id: g.id || `gal-imp-${idx}`,
+              src: safeAssetUrl(g.src, { allowImageDataUrl: true }),
+            }))
+        : gallery;
+
+      const nextPrograms = Array.isArray(data.programs)
+        ? data.programs
+            .filter((p: unknown): p is Program => Boolean(p && typeof p === "object" && "title" in p))
+            .map((p, idx) => ({
+              ...p,
+              id: p.id || `prog-imp-${idx}`,
+              image: p.image ? safeAssetUrl(p.image, { allowImageDataUrl: true }) : "",
+              href: safeHref(p.href, { fallback: "/programs" }),
+            }))
+        : programs;
+
+      const nextStats = Array.isArray(data.impactStats) ? data.impactStats : impactStats;
+      const nextTestimonials = Array.isArray(data.testimonials) ? data.testimonials : testimonials;
+      const nextHero =
+        data.homepageHero && typeof data.homepageHero === "object"
+          ? sanitizeHomepageHero(data.homepageHero)
+          : homepageHero;
+      const nextSettings =
+        data.siteSettings && typeof data.siteSettings === "object"
+          ? { ...defaultSettings, ...data.siteSettings }
+          : siteSettings;
+      const nextContent =
+        data.siteContent && typeof data.siteContent === "object"
+          ? mergeSiteContent(data.siteContent)
+          : siteContent;
+      const nextCenters = Array.isArray(data.centers) ? hydrateCenters(data.centers) : centers;
+      const nextTeam = Array.isArray(data.teamMembers)
+        ? normalizeTeamDefaults(data.teamMembers)
+        : teamMembers;
+      const nextReports = Array.isArray(data.reports)
+        ? data.reports
+            .filter((r: unknown): r is TransparencyReport => Boolean(r && typeof r === "object" && "title" in r))
+            .map((r) => ({
+              ...r,
+              fileUrl: safeHref(r.fileUrl, { allowHash: false, fallback: "" }),
+            }))
+        : reports;
+      const nextEvents = Array.isArray(data.events) ? data.events : events;
+
+      if (isCloudConnected && supabase && isAuthenticated) {
+        const { error: settingsErr } = await supabase.from("site_settings").upsert([
+          { key: "homepage_hero", value: nextHero },
+          { key: "site_content", value: nextContent },
+          {
+            key: "branding_info",
+            value: {
+              siteName: nextSettings.siteName,
+              siteLogo: nextSettings.siteLogo,
+              siteTagline: nextSettings.siteTagline,
+              siteFavicon: nextSettings.siteFavicon,
+            },
+          },
+          {
+            key: "donation_info",
+            value: {
+              bankName: nextSettings.bankName,
+              accountName: nextSettings.accountName,
+              accountNumber: nextSettings.accountNumber,
+              ifscCode: nextSettings.ifscCode,
+              branch: nextSettings.branch,
+              upiId: nextSettings.upiId,
+              upiQrImage: nextSettings.upiQrImage,
+              taxExemption: nextSettings.taxExemption,
+            },
+          },
+          {
+            key: "contact_info",
+            value: {
+              email: nextSettings.contactEmail,
+              phone: nextSettings.contactPhone,
+              whatsapp: nextSettings.whatsapp,
+              address: nextSettings.address,
+            },
+          },
+          {
+            key: "announcement",
+            value: {
+              enabled: nextSettings.announcementEnabled,
+              message: nextSettings.announcementMessage,
+              link: nextSettings.announcementLink,
+            },
+          },
+          { key: "cms_centers", value: serializeCenters(nextCenters) },
+          { key: "cms_team", value: nextTeam },
+          { key: "cms_reports", value: nextReports },
+          { key: "cms_events", value: nextEvents },
+        ]);
+        assertSupabaseOk(settingsErr, "Could not sync backup settings to cloud");
+
+        if (nextStories.length > 0) {
+          const { error } = await supabase.from("stories").upsert(nextStories);
+          assertSupabaseOk(error, "Could not sync backup stories");
+        }
+        if (nextPrograms.length > 0) {
+          const { error } = await supabase.from("programs").upsert(nextPrograms);
+          assertSupabaseOk(error, "Could not sync backup programs");
+        }
+      }
+
+      setStories(nextStories);
+      setGallery(nextGallery);
+      setPrograms(nextPrograms);
+      setImpactStats(nextStats);
+      setTestimonials(nextTestimonials);
+      setHomepageHero(nextHero);
+      setSiteSettings(nextSettings);
+      setSiteContent(nextContent);
+      setCenters(nextCenters);
+      setTeamMembers(nextTeam);
+      setReports(nextReports);
+      setEvents(nextEvents);
+
+      saveToLocalCache({
+        stories: nextStories,
+        gallery: nextGallery,
+        programs: nextPrograms,
+        impactStats: nextStats,
+        testimonials: nextTestimonials,
+        homepageHero: nextHero,
+        siteSettings: nextSettings,
+        siteContent: nextContent,
+        centers: nextCenters,
+        teamMembers: nextTeam,
+        reports: nextReports,
+        events: nextEvents,
+      });
+
       toast.success("Backup restored successfully!");
       return true;
     } catch (err) {
       console.error("Failed to import JSON:", err);
-      toast.error("Please choose a valid backup file");
+      toast.error("Could not restore backup", {
+        description: err instanceof Error ? err.message : "Please choose a valid backup file.",
+      });
       return false;
     }
   };
 
-  const resetToDefaults = () => {
+  const resetToDefaults = async () => {
+    deletedStoryIdsRef.current = [];
+    setDeletedStoryIds([]);
+    managedCollectionsRef.current = [];
+    setManagedCollections([]);
+    localStorage.removeItem(DELETED_STORIES_KEY);
+    localStorage.removeItem(STORIES_MANAGED_KEY);
+    localStorage.removeItem(MANAGED_COLLECTIONS_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+
     setStories(initialStories);
     setGallery(initialGallery);
     setPrograms(initialPrograms);
     setImpactStats(defaultDynamicStats);
     setTestimonials(defaultDynamicTestimonials);
-    setHeroSlides(defaultDynamicHeroSlides);
     setHomepageHero(defaultHomepageHero);
     setSiteSettings(defaultSettings);
     setSiteContent(defaultSiteContent);
-    setInquiries([]);
     setCenters(initialCenters);
     setTeamMembers(defaultTeamMembers);
     setReports(defaultReports);
     setEvents(defaultEvents);
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem("suhrid_dynamic_cms_v1");
+
+    if (isCloudConnected && supabase && isAuthenticated) {
+      try {
+        await supabase.from("site_settings").upsert([
+          { key: "cms_deleted_stories", value: [] },
+          { key: "cms_managed_collections", value: [] },
+          { key: "homepage_hero", value: defaultHomepageHero },
+          { key: "site_content", value: defaultSiteContent },
+        ]);
+      } catch (err) {
+        console.warn("Could not reset cloud settings:", err);
+      }
+    }
+
     toast.info("Content reset to initial site defaults");
   };
 
@@ -1516,7 +2100,6 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         programs,
         impactStats,
         testimonials,
-        heroSlides,
         homepageHero,
         siteSettings,
         siteContent,
@@ -1552,9 +2135,6 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateProgram,
         deleteProgram,
         updateImpactStat,
-        updateHeroSlide,
-        addHeroSlide,
-        deleteHeroSlide,
         addTestimonial,
         updateTestimonial,
         deleteTestimonial,

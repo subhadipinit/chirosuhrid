@@ -5,11 +5,49 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { aboutData } from "@/data/about";
 import { useCMS } from "@/context/CMSContext";
+import { safeAssetUrl } from "@/lib/sanitize";
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "S";
+}
+
+function TeamSquareCard({ member }: { member: { id?: string; name: string; role?: string; image?: string } }) {
+  const safeImg = safeAssetUrl(member.image, { allowImageDataUrl: true });
+  return (
+    <div className="relative aspect-square group overflow-hidden rounded-huge shadow-2xl bg-slate-800">
+      {safeImg ? (
+        <img
+          src={safeImg}
+          alt={member.name}
+          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000"
+        />
+      ) : (
+        <div className="w-full h-full bg-gradient-to-br from-slate-800 to-secondary flex items-center justify-center">
+          <span className="text-5xl font-black tracking-tightest text-white/30">
+            {getInitials(member.name)}
+          </span>
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+      <div className="absolute bottom-8 left-8 text-white">
+        <h3 className="text-xl font-black tracking-tightest">{member.name}</h3>
+        {member.role && (
+          <p className="text-[10px] font-black uppercase tracking-widest opacity-60">{member.role}</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 const About = () => {
   const { teamMembers, siteContent } = useCMS();
   const a = siteContent.about;
-  const members = teamMembers && teamMembers.length >= 3 ? teamMembers : aboutData.team.members;
+  const members = teamMembers && teamMembers.length > 0 ? teamMembers : aboutData.team.members;
   return (
     <div className="flex min-h-screen flex-col bg-[#F9FAFB]">
       <Header />
@@ -140,9 +178,9 @@ const About = () => {
 
             <div className="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
               {/* Row 1: Large Card + Character Card */}
-              <div className="md:col-span-2 lg:col-span-2 relative aspect-[16/10] group overflow-hidden rounded-huge shadow-2xl">
+              <div className="md:col-span-2 lg:col-span-2 relative aspect-[16/10] group overflow-hidden rounded-huge shadow-2xl bg-slate-800">
                 <img
-                  src={members[0]?.image || aboutData.team.members[0].image}
+                  src={safeAssetUrl(members[0]?.image, { allowImageDataUrl: true }) || aboutData.team.members[0].image}
                   alt={members[0]?.name || aboutData.team.members[0].name}
                   className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-1000"
                 />
@@ -173,18 +211,7 @@ const About = () => {
               {/* Row 2: 3 Squares (Director | Stat Card in Center | Director) */}
               <div className="col-span-full grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 {/* Director 1 */}
-                <div className="relative aspect-square group overflow-hidden rounded-huge shadow-2xl">
-                  <img
-                    src={members[1]?.image || aboutData.team.members[1].image}
-                    alt={members[1]?.name || aboutData.team.members[1].name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  <div className="absolute bottom-8 left-8 text-white">
-                    <h3 className="text-xl font-black tracking-tightest">{members[1]?.name || aboutData.team.members[1].name}</h3>
-                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">{members[1]?.role || aboutData.team.members[1].role}</p>
-                  </div>
-                </div>
+                {members[1] && <TeamSquareCard member={members[1]} />}
 
                 {/* Center Tile: Square Emerald Stat Card */}
                 <div className="aspect-square bg-primary-dark rounded-huge p-10 text-white flex flex-col items-center justify-center text-center group hover:scale-[1.02] transition-transform duration-500">
@@ -197,33 +224,11 @@ const About = () => {
                 </div>
 
                 {/* Director 2 */}
-                <div className="relative aspect-square group overflow-hidden rounded-huge shadow-2xl">
-                  <img
-                    src={members[2]?.image || aboutData.team.members[2].image}
-                    alt={members[2]?.name || aboutData.team.members[2].name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  <div className="absolute bottom-8 left-8 text-white">
-                    <h3 className="text-xl font-black tracking-tightest">{members[2]?.name || aboutData.team.members[2].name}</h3>
-                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">{members[2]?.role || aboutData.team.members[2].role}</p>
-                  </div>
-                </div>
+                {members[2] && <TeamSquareCard member={members[2]} />}
 
                 {/* Additional Team Members */}
                 {members.slice(3).map((member) => (
-                  <div key={member.id || member.name} className="relative aspect-square group overflow-hidden rounded-huge shadow-2xl">
-                    <img
-                      src={member.image}
-                      alt={member.name}
-                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-8 left-8 text-white">
-                      <h3 className="text-xl font-black tracking-tightest">{member.name}</h3>
-                      <p className="text-[10px] font-black uppercase tracking-widest opacity-60">{member.role}</p>
-                    </div>
-                  </div>
+                  <TeamSquareCard key={member.id || member.name} member={member} />
                 ))}
               </div>
             </div>

@@ -3,6 +3,7 @@ import { Footer } from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { useCMS } from "@/context/CMSContext";
+import { safeHref } from "@/lib/sanitize";
 
 const Manifesto = () => {
   const { siteContent } = useCMS();
@@ -74,13 +75,13 @@ const Manifesto = () => {
                   <p className="text-secondary/50 font-medium mb-10">{m.ctaDescription}</p>
                   <div className="flex flex-col sm:flex-row gap-6 justify-center">
                     <Link
-                      to={m.ctaPrimaryHref || "/volunteer"}
+                      to={safeHref(m.ctaPrimaryHref, { fallback: "/volunteer" })}
                       className="px-10 py-5 bg-secondary text-white rounded-full font-black uppercase tracking-widest text-[11px] hover:bg-primary-dark transition-all shadow-xl"
                     >
                       {m.ctaPrimaryText}
                     </Link>
                     <Link
-                      to={m.ctaSecondaryHref || "/donate"}
+                      to={safeHref(m.ctaSecondaryHref, { fallback: "/donate" })}
                       className="px-10 py-5 border-2 border-secondary/10 text-secondary rounded-full font-black uppercase tracking-widest text-[11px] hover:bg-secondary/5 transition-all"
                     >
                       {m.ctaSecondaryText}

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { safeHref } from "@/lib/sanitize";
 import {
   Carousel,
   CarouselContent,
@@ -86,7 +87,7 @@ export const HeroSection = ({
           {primaryText && (
             <Button size="huge" className="px-10 h-16 rounded-full font-black uppercase tracking-widest text-[11px] bg-primary hover:bg-primary-dark text-white shadow-xl shadow-primary/20" asChild={!!primaryHref}>
               {primaryHref ? (
-                <Link to={primaryHref}>{primaryText}</Link>
+                <Link to={safeHref(primaryHref, { fallback: "/volunteer" })}>{primaryText}</Link>
               ) : (
                 primaryText
               )}
@@ -95,7 +96,7 @@ export const HeroSection = ({
           {secondaryText && (
             <Button variant="outline" size="huge" className={`px-10 h-16 rounded-full font-black uppercase tracking-widest text-[11px] border-2 ${isLight ? 'border-secondary/10 text-secondary hover:bg-secondary/5' : 'border-white/10 text-white hover:bg-white/5'}`} asChild={!!secondaryHref}>
               {secondaryHref ? (
-                <Link to={secondaryHref}>{secondaryText}</Link>
+                <Link to={safeHref(secondaryHref, { fallback: "/about" })}>{secondaryText}</Link>
               ) : (
                 secondaryText
               )}
@@ -149,7 +150,7 @@ export const HeroSection = ({
 
   if (layout === "split") {
     return (
-      <section className={`relative min-h-[60vh] md:min-h-[80vh] flex items-center bg-white py-12 md:py-20 lg:py-24 ${className}`}>
+      <section className={`relative min-h-[60vh] md:min-h-[80vh] flex items-center bg-white pt-28 pb-12 md:pt-32 md:pb-20 lg:py-28 ${className}`}>
         <div className="container mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 items-center">
           <div className="order-last lg:order-first">
             {renderHeroContent(title || "", description || "", true, primaryActionText, primaryActionHref, secondaryActionText, secondaryActionHref)}

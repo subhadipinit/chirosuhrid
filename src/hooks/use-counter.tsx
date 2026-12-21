@@ -9,16 +9,21 @@ export const useCounter = ({ target, duration = 2000 }: UseCounterOptions) => {
   const [count, setCount] = useState('0');
   const [hasAnimated, setHasAnimated] = useState(false);
   const elementRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
 
   const animateCount = useCallback(() => {
-    // Extract number and suffix from target
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
     const match = target.match(/^([\d,]+)(.*)/);
     if (!match) {
       setCount(target);
       return;
     }
 
-    const numericValue = parseInt(match[1].replace(/,/g, ''));
+    const numericValue = parseInt(match[1].replace(/,/g, ''), 10);
     const suffix = match[2];
 
     if (isNaN(numericValue)) {
@@ -32,27 +37,32 @@ export const useCounter = ({ target, duration = 2000 }: UseCounterOptions) => {
     const updateCount = () => {
       const now = Date.now();
       const progress = Math.min((now - startTime) / duration, 1);
-      
-      // Easing function for smooth animation
+
       const easeOutQuart = 1 - Math.pow(1 - progress, 4);
       const currentValue = Math.floor(easeOutQuart * numericValue);
 
-      // Format with commas if original had commas
-      const formattedValue = match[1].includes(',') 
+      const formattedValue = match[1].includes(',')
         ? currentValue.toLocaleString()
         : currentValue.toString();
 
       setCount(formattedValue + suffix);
 
       if (now < endTime) {
-        requestAnimationFrame(updateCount);
+        rafRef.current = requestAnimationFrame(updateCount);
       } else {
         setCount(target);
+        rafRef.current = null;
       }
     };
 
-    requestAnimationFrame(updateCount);
+    rafRef.current = requestAnimationFrame(updateCount);
   }, [target, duration]);
+
+  useEffect(() => {
+    if (hasAnimated) {
+      setCount(target);
+    }
+  }, [target, hasAnimated]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -73,8 +83,10 @@ export const useCounter = ({ target, duration = 2000 }: UseCounterOptions) => {
     observer.observe(element);
 
     return () => {
-      if (element) {
-        observer.unobserve(element);
+      observer.unobserve(element);
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
     };
   }, [hasAnimated, animateCount]);

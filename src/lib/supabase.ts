@@ -29,39 +29,92 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
     })
   : null;
 
+const ALLOWED_IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "webp", "gif", "ico"]);
+const ALLOWED_IMAGE_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+]);
+const ALLOWED_DOC_EXTS = new Set(["pdf", "xlsx", "xls", "doc", "docx"]);
+const ALLOWED_DOC_MIMES = new Set([
+  "application/pdf",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_DOC_BYTES = 10 * 1024 * 1024;
+
+export interface UploadMediaResult {
+  url: string | null;
+  error?: string;
+}
+
 /**
- * Upload an image file to Supabase Storage bucket 'suhrid-media'.
- * Returns public URL if successful, or null if Supabase is not configured or fails.
+ * Validates and uploads an image or document to Supabase Storage bucket 'suhrid-media'.
  */
-export async function uploadMediaToSupabase(file: File): Promise<string | null> {
+export async function uploadMediaToSupabase(
+  file: File,
+  kind: "image" | "document" = "image"
+): Promise<UploadMediaResult> {
   if (!supabase || !isSupabaseConfigured()) {
-    return null;
+    return { url: null, error: "Cloud storage is not configured." };
+  }
+
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  const allowedExts = kind === "image" ? ALLOWED_IMAGE_EXTS : ALLOWED_DOC_EXTS;
+  const allowedMimes = kind === "image" ? ALLOWED_IMAGE_MIMES : ALLOWED_DOC_MIMES;
+  const maxBytes = kind === "image" ? MAX_IMAGE_BYTES : MAX_DOC_BYTES;
+
+  if (!allowedExts.has(ext) || (file.type && !allowedMimes.has(file.type.toLowerCase()))) {
+    return {
+      url: null,
+      error:
+        kind === "image"
+          ? "Unsupported image format. Use JPG, PNG, WebP, GIF, or ICO."
+          : "Unsupported document format. Use PDF, Excel (.xlsx/.xls), or Word (.doc/.docx).",
+    };
+  }
+
+  if (file.size > maxBytes) {
+    return {
+      url: null,
+      error: `File exceeds the ${kind === "image" ? "5 MB" : "10 MB"} size limit.`,
+    };
   }
 
   try {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${ext}`;
     const filePath = `uploads/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
       .from("suhrid-media")
       .upload(filePath, file, {
         cacheControl: "3600",
+        contentType: file.type || undefined,
         upsert: false,
       });
 
     if (uploadError) {
       console.error("Supabase storage upload error:", uploadError);
-      return null;
+      return { url: null, error: uploadError.message };
     }
 
     const { data } = supabase.storage
       .from("suhrid-media")
       .getPublicUrl(filePath);
 
-    return data.publicUrl;
+    return { url: data.publicUrl };
   } catch (err) {
-    console.error("Failed to upload image to Supabase:", err);
-    return null;
+    console.error("Failed to upload file to Supabase:", err);
+    return {
+      url: null,
+      error: err instanceof Error ? err.message : "Upload failed.",
+    };
   }
 }

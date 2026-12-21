@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, ArrowRight, Instagram, Facebook, ExternalLink } from "lucide-react";
+import { Menu, X, ArrowRight, Instagram, Facebook } from "lucide-react";
 import { XLogo } from "@/components/icons/XLogo";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { Button } from "@/components/ui/button";
+import { safeAssetUrl, safeHref } from "@/lib/sanitize";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -74,29 +76,34 @@ export const Header = ({ isLight = false }: HeaderProps) => {
 
   const isHeaderActive = isScrolled || mobileMenuOpen;
   const textColorClass = isHeaderActive ? "text-secondary" : (isLight ? "text-white" : "text-secondary");
+  const logoSrc = safeAssetUrl(siteSettings.siteLogo, { allowImageDataUrl: true, fallback: "/logo.png" }) || "/logo.png";
+  const donateHref = safeHref(ch.headerDonateHref, { fallback: "/donate" });
+  const instagramHref = safeHref(ch.socialLinks.instagram, { allowHash: false, fallback: "" });
+  const twitterHref = safeHref(ch.socialLinks.twitter, { allowHash: false, fallback: "" });
+  const facebookHref = safeHref(ch.socialLinks.facebook, { allowHash: false, fallback: "" });
 
   return (
     <>
-      <header 
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b ${
-          isHeaderActive 
-            ? "bg-white/80 backdrop-blur-xl border-secondary/5 py-1 md:py-2" 
-            : "bg-transparent border-transparent py-2 md:py-4"
-        }`}
-      >
-        <nav className="container mx-auto flex h-14 md:h-16 items-center justify-between px-6 md:px-10">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            {siteSettings.siteLogo ? (
+      <div className="fixed top-0 left-0 right-0 z-50">
+        <AnnouncementBanner />
+        <header 
+          className={`w-full transition-all duration-500 border-b ${
+            isHeaderActive 
+              ? "bg-white/80 backdrop-blur-xl border-secondary/5 py-1 md:py-2" 
+              : "bg-transparent border-transparent py-2 md:py-4"
+          }`}
+        >
+          <nav className="container mx-auto flex h-14 md:h-16 items-center justify-between px-6 md:px-10">
+            <Link to="/" className="flex items-center gap-2.5 group">
               <img
-                src={siteSettings.siteLogo}
+                src={logoSrc}
                 alt={siteSettings.siteName || "SUHRID"}
-                className={`h-8 w-auto max-w-[140px] object-contain transition-all duration-300 ${!isHeaderActive && isLight ? "brightness-0 invert" : ""}`}
+                className="h-8 w-8 object-contain shrink-0 transition-all duration-300"
               />
-            ) : null}
-            <span className={`text-xl md:text-2xl font-black tracking-tighter transition-colors ${textColorClass}`}>
-              {siteSettings.siteName || "SUHRID"}
-            </span>
-          </Link>
+              <span className={`text-xl md:text-2xl font-black tracking-tighter transition-colors ${textColorClass}`}>
+                {siteSettings.siteName || "SUHRID"}
+              </span>
+            </Link>
 
           {/* Desktop Navigation */}
           <NavigationMenu className="hidden lg:flex" delayDuration={0}>
@@ -166,13 +173,14 @@ export const Header = ({ isLight = false }: HeaderProps) => {
 
           <div className="hidden lg:flex items-center gap-6">
             <Button variant="default" size="sm" className="px-8 font-bold bg-primary hover:bg-primary-dark text-white rounded-full transition-all" asChild>
-              <Link to={ch.headerDonateHref || "/donate"}>{ch.headerDonateText}</Link>
+              <Link to={donateHref}>{ch.headerDonateText}</Link>
             </Button>
           </div>
 
           {/* Mobile menu button */}
           <div className="flex lg:hidden items-center">
             <button
+              type="button"
               className={`p-2 rounded-lg hover:bg-secondary/10 transition-colors touch-manipulation ${textColorClass}`}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
@@ -182,6 +190,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
           </div>
         </nav>
       </header>
+      </div>
 
       {/* Premium Mobile Navigation Overlay */}
       {mobileMenuOpen && (
@@ -190,18 +199,18 @@ export const Header = ({ isLight = false }: HeaderProps) => {
             {/* Header in Overlay */}
             <div className="flex h-14 md:h-20 items-center justify-between px-6 border-b border-secondary/5 shrink-0">
               <Link to="/" className="flex items-center gap-2.5" onClick={() => setMobileMenuOpen(false)}>
-                {siteSettings.siteLogo ? (
-                  <img
-                    src={siteSettings.siteLogo}
-                    alt={siteSettings.siteName || "SUHRID"}
-                    className="h-8 w-auto max-w-[140px] object-contain"
-                  />
-                ) : null}
+                <img
+                  src={logoSrc}
+                  alt={siteSettings.siteName || "SUHRID"}
+                  className="h-8 w-8 object-contain shrink-0"
+                />
                 <span className="text-xl md:text-2xl font-black tracking-tighter text-secondary">
                   {siteSettings.siteName || "SUHRID"}
                 </span>
               </Link>
               <button
+                type="button"
+                aria-label="Close navigation menu"
                 className="p-2 rounded-full bg-secondary/10 text-secondary"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -236,7 +245,7 @@ export const Header = ({ isLight = false }: HeaderProps) => {
             <div className="p-8 bg-[#F9FAFB] space-y-8 shrink-0 border-t border-secondary/5">
               <div className="flex gap-4">
                 <Button variant="default" size="default" className="flex-1 h-14 bg-primary text-white font-black uppercase tracking-widest text-[11px] rounded-2xl shadow-xl shadow-primary/20" asChild onClick={() => setMobileMenuOpen(false)}>
-                  <Link to={ch.headerDonateHref || "/donate"}>{ch.headerDonateText}</Link>
+                  <Link to={donateHref}>{ch.headerDonateText}</Link>
                 </Button>
                 <Button variant="default" size="default" className="flex-1 h-14 bg-secondary text-white font-black uppercase tracking-widest text-[11px] rounded-2xl shadow-xl transition-all" asChild onClick={() => setMobileMenuOpen(false)}>
                   <Link to="/volunteer">Volunteer</Link>
@@ -245,9 +254,9 @@ export const Header = ({ isLight = false }: HeaderProps) => {
               
               <div className="flex items-center justify-between pt-4 pb-2">
                 <div className="flex gap-8">
-                  {ch.socialLinks.instagram && (
+                  {instagramHref && (
                     <a
-                      href={ch.socialLinks.instagram}
+                      href={instagramHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Instagram"
@@ -256,9 +265,9 @@ export const Header = ({ isLight = false }: HeaderProps) => {
                       <Instagram size={22} />
                     </a>
                   )}
-                  {ch.socialLinks.twitter && (
+                  {twitterHref && (
                     <a
-                      href={ch.socialLinks.twitter}
+                      href={twitterHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="X"
@@ -267,9 +276,9 @@ export const Header = ({ isLight = false }: HeaderProps) => {
                       <XLogo size={20} />
                     </a>
                   )}
-                  {ch.socialLinks.facebook && (
+                  {facebookHref && (
                     <a
-                      href={ch.socialLinks.facebook}
+                      href={facebookHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Facebook"

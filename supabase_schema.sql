@@ -102,16 +102,36 @@ CREATE TABLE IF NOT EXISTS public.inquiries (
 CREATE TABLE IF NOT EXISTS public.centers (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    district TEXT NOT NULL,
-    address TEXT NOT NULL,
+    district TEXT,
+    location TEXT,
+    address TEXT,
     contact_number TEXT,
     description TEXT,
+    long_description JSONB DEFAULT '[]'::jsonb,
     image TEXT,
+    route TEXT,
     beneficiaries TEXT,
     established TEXT,
     features JSONB DEFAULT '[]'::jsonb,
+    programs JSONB DEFAULT '[]'::jsonb,
+    stats JSONB DEFAULT '[]'::jsonb,
+    gallery JSONB DEFAULT '[]'::jsonb,
+    contact JSONB DEFAULT '{}'::jsonb,
+    success_story JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Ensure existing centers tables receive the extended CMS columns
+ALTER TABLE public.centers ALTER COLUMN district DROP NOT NULL;
+ALTER TABLE public.centers ALTER COLUMN address DROP NOT NULL;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS location TEXT;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS long_description JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS route TEXT;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS programs JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS stats JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS gallery JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS contact JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.centers ADD COLUMN IF NOT EXISTS success_story JSONB;
 
 -- 2.10 Leadership & Team Table
 CREATE TABLE IF NOT EXISTS public.team_members (
@@ -153,6 +173,41 @@ CREATE TABLE IF NOT EXISTS public.events (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 2.13 Authorized Admin Allowlist
+-- IMPORTANT: In Supabase Dashboard -> Authentication -> Providers -> Email,
+-- disable "Allow new users to sign up" and insert only verified staff accounts here:
+--   INSERT INTO public.admin_users (user_id, email)
+--   SELECT id, email FROM auth.users WHERE lower(email) = 'staff@yourdomain.org'
+--   ON CONFLICT (email) DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.admin_users (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    email TEXT UNIQUE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    COALESCE((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', FALSE)
+    OR EXISTS (
+      SELECT 1
+      FROM public.admin_users a
+      WHERE a.user_id = auth.uid()
+         OR (
+           COALESCE(auth.jwt() ->> 'email', '') <> ''
+           AND lower(a.email) = lower(auth.jwt() ->> 'email')
+         )
+    );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, anon;
+
 /* ==============================================================================
    3. ROW-LEVEL SECURITY (RLS) POLICIES
    ============================================================================== */
@@ -169,6 +224,18 @@ ALTER TABLE public.centers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.team_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow self read on admin_users" ON public.admin_users;
+CREATE POLICY "Allow self read on admin_users" ON public.admin_users
+FOR SELECT TO authenticated
+USING (
+  auth.uid() = user_id
+  OR (
+    COALESCE(auth.jwt() ->> 'email', '') <> ''
+    AND lower(email) = lower(auth.jwt() ->> 'email')
+  )
+);
 
 -- 3.1 Public Read Access
 DROP POLICY IF EXISTS "Allow public read on stories" ON public.stories;
@@ -204,54 +271,82 @@ CREATE POLICY "Allow public read on reports" ON public.reports FOR SELECT USING 
 DROP POLICY IF EXISTS "Allow public read on events" ON public.events;
 CREATE POLICY "Allow public read on events" ON public.events FOR SELECT USING (true);
 
--- 3.2 Public Insert for Inquiries (Contact messages & Volunteer applications)
+-- 3.2 Public Insert for Inquiries (Constrained to safe initial values)
 DROP POLICY IF EXISTS "Allow public insert on inquiries" ON public.inquiries;
-CREATE POLICY "Allow public insert on inquiries" ON public.inquiries FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public insert on inquiries" ON public.inquiries
+FOR INSERT
+WITH CHECK (
+  status = 'new'
+  AND type IN ('contact', 'volunteer', 'donation_pledge')
+  AND char_length(trim(name)) BETWEEN 1 AND 120
+  AND char_length(COALESCE(message, '')) <= 5000
+);
 
--- 3.3 Authenticated Admin Full CRUD Access
+-- 3.3 Admin-Only Full CRUD Access (Verified via public.is_admin())
 DROP POLICY IF EXISTS "Allow admin all on stories" ON public.stories;
-CREATE POLICY "Allow admin all on stories" ON public.stories FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on stories" ON public.stories FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on gallery" ON public.gallery;
-CREATE POLICY "Allow admin all on gallery" ON public.gallery FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on gallery" ON public.gallery FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on programs" ON public.programs;
-CREATE POLICY "Allow admin all on programs" ON public.programs FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on programs" ON public.programs FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on impact_stats" ON public.impact_stats;
-CREATE POLICY "Allow admin all on impact_stats" ON public.impact_stats FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on impact_stats" ON public.impact_stats FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on testimonials" ON public.testimonials;
-CREATE POLICY "Allow admin all on testimonials" ON public.testimonials FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on testimonials" ON public.testimonials FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on hero_slides" ON public.hero_slides;
-CREATE POLICY "Allow admin all on hero_slides" ON public.hero_slides FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on hero_slides" ON public.hero_slides FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on site_settings" ON public.site_settings;
-CREATE POLICY "Allow admin all on site_settings" ON public.site_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on site_settings" ON public.site_settings FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on inquiries" ON public.inquiries;
-CREATE POLICY "Allow admin all on inquiries" ON public.inquiries FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on inquiries" ON public.inquiries FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on centers" ON public.centers;
-CREATE POLICY "Allow admin all on centers" ON public.centers FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on centers" ON public.centers FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on team_members" ON public.team_members;
-CREATE POLICY "Allow admin all on team_members" ON public.team_members FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on team_members" ON public.team_members FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on reports" ON public.reports;
-CREATE POLICY "Allow admin all on reports" ON public.reports FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on reports" ON public.reports FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Allow admin all on events" ON public.events;
-CREATE POLICY "Allow admin all on events" ON public.events FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow admin all on events" ON public.events FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 /* ==============================================================================
-   4. STORAGE BUCKET CONFIGURATION (For Uploading Images)
+   4. STORAGE BUCKET CONFIGURATION (For Uploading Images & Documents)
    ============================================================================== */
 
-INSERT INTO storage.buckets (id, name, public) 
-VALUES ('suhrid-media', 'suhrid-media', true)
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'suhrid-media',
+  'suhrid-media',
+  true,
+  10485760,
+  ARRAY[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'image/x-icon',
+    'image/vnd.microsoft.icon',
+    'application/pdf',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ]
+)
+ON CONFLICT (id) DO UPDATE
+SET
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 DROP POLICY IF EXISTS "Public media access" ON storage.objects;
 CREATE POLICY "Public media access" ON storage.objects
@@ -259,15 +354,15 @@ FOR SELECT USING (bucket_id = 'suhrid-media');
 
 DROP POLICY IF EXISTS "Admin upload media" ON storage.objects;
 CREATE POLICY "Admin upload media" ON storage.objects
-FOR INSERT TO authenticated WITH CHECK (bucket_id = 'suhrid-media');
+FOR INSERT TO authenticated WITH CHECK (bucket_id = 'suhrid-media' AND public.is_admin());
 
 DROP POLICY IF EXISTS "Admin update media" ON storage.objects;
 CREATE POLICY "Admin update media" ON storage.objects
-FOR UPDATE TO authenticated USING (bucket_id = 'suhrid-media');
+FOR UPDATE TO authenticated USING (bucket_id = 'suhrid-media' AND public.is_admin()) WITH CHECK (bucket_id = 'suhrid-media' AND public.is_admin());
 
 DROP POLICY IF EXISTS "Admin delete media" ON storage.objects;
 CREATE POLICY "Admin delete media" ON storage.objects
-FOR DELETE TO authenticated USING (bucket_id = 'suhrid-media');
+FOR DELETE TO authenticated USING (bucket_id = 'suhrid-media' AND public.is_admin());
 
 /* ==============================================================================
    5. INITIAL SEED DATA
@@ -354,6 +449,6 @@ ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.events (id, title, category, date, time, location, center_name, description, image, status, coordinator_name, coordinator_contact)
 VALUES
 ('evt-1', 'Comprehensive Eye Clinic & Health Camp', 'Health Camp', 'Upcoming Sunday, 9:00 AM', '09:00 AM - 04:00 PM', 'Midnapore Center, Paschim Medinipur', 'Midnapore Center', 'Free vision screening, cataract detection, doctor consultations, and essential medicine distribution for rural families.', 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?q=80&w=2070&auto=format&fit=crop', 'upcoming', 'Arun Tarai', '+91 97327 34055'),
-('evt-2', 'Yuva Sammelan 2024 - Youth Leadership Summit', 'Youth Summit', 'November 24, 2024', '10:00 AM - 05:00 PM', 'Nasra Center, Nadia', 'Nasra Center', 'Annual gathering of student scholars and mentors exploring character building, competitive exam prep, and community service.', 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1170&auto=format&fit=crop', 'upcoming', 'Balaram Das Adhikary', '+91 97327 34055'),
-('evt-3', 'SRICHARANESHU - Winter Warmth & Ration Drive', 'Elderly Care', 'December 15, 2024', '11:00 AM - 03:00 PM', 'Gama Center, Purba Medinipur', 'Gama Center', 'Distributing warm blankets, winter garments, and monthly nutritious rations to elderly village residents.', 'https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?q=80&w=2070&auto=format&fit=crop', 'upcoming', 'Subhendu Maity', '+91 97327 34055')
+('evt-2', 'Yuva Sammelan 2024 - Youth Leadership Summit', 'Youth Summit', 'November 24, 2024', '10:00 AM - 05:00 PM', 'Narsa Center, Paschim Medinipur', 'Narsa Center', 'Annual gathering of student scholars and mentors exploring character building, competitive exam prep, and community service.', 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1170&auto=format&fit=crop', 'completed', 'Balaram Das Adhikary', '+91 97327 34055'),
+('evt-3', 'SRICHARANESHU - Winter Warmth & Ration Drive', 'Elderly Care', 'December 15, 2024', '11:00 AM - 03:00 PM', 'Gama Center, Purba Medinipur', 'Gama Center', 'Distributing warm blankets, winter garments, and monthly nutritious rations to elderly village residents.', 'https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?q=80&w=2070&auto=format&fit=crop', 'completed', 'Subhendu Maity', '+91 97327 34055')
 ON CONFLICT (id) DO NOTHING;

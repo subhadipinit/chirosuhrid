@@ -1,14 +1,11 @@
 import { lazy, Suspense } from "react";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { AuthProvider } from "@/context/AuthContext";
 import { CMSProvider } from "@/context/CMSContext";
 import { AdminRoute } from "@/components/admin/AdminRoute";
-import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { Preloader, RouteLoader } from "@/components/Preloader";
 
 const Index = lazy(() => import("./pages/Index"));
@@ -24,6 +21,7 @@ const Gallery = lazy(() => import("./pages/Gallery"));
 const Centers = lazy(() => import("./pages/Centers"));
 const Events = lazy(() => import("./pages/Events"));
 const Manifesto = lazy(() => import("./pages/Manifesto"));
+const CenterDetail = lazy(() => import("./pages/CenterDetail"));
 const CenterNarsa = lazy(() => import("./pages/CenterNarsa"));
 const CenterGama = lazy(() => import("./pages/CenterGama"));
 const CenterMidnapore = lazy(() => import("./pages/CenterMidnapore"));
@@ -33,65 +31,61 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 
-const queryClient = new QueryClient();
-
 const rawBase = import.meta.env.BASE_URL;
 const appBasename = rawBase && rawBase !== "/" && rawBase !== "./" ? rawBase : undefined;
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
-        <CMSProvider>
-          <Preloader />
-          <Toaster />
-          <Sonner />
-          <BrowserRouter
-            basename={appBasename}
-            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-          >
-            <AnnouncementBanner />
-            <ScrollToTop />
-            <Suspense fallback={<RouteLoader />}>
-              <Routes>
-                {/* Public Website Routes */}
-                <Route path="/" element={<Index />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/about/manifesto" element={<Manifesto />} />
-                <Route path="/programs" element={<Programs />} />
-                <Route path="/impact" element={<Impact />} />
-                <Route path="/stories" element={<Stories />} />
-                <Route path="/stories/:id" element={<StoryDetail />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/volunteer" element={<Volunteer />} />
-                <Route path="/donate" element={<Donate />} />
-                <Route path="/gallery" element={<Gallery />} />
-                <Route path="/centers" element={<Centers />} />
-                <Route path="/events" element={<Events />} />
-                <Route path="/centers/narsa" element={<CenterNarsa />} />
-                <Route path="/centers/gama" element={<CenterGama />} />
-                <Route path="/centers/midnapore" element={<CenterMidnapore />} />
+  <TooltipProvider>
+    <AuthProvider>
+      <CMSProvider>
+        <Preloader />
+        <Sonner />
+        <BrowserRouter
+          basename={appBasename}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
+          <ScrollToTop />
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
+              {/* Public Website Routes */}
+              <Route path="/" element={<Index />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/about/manifesto" element={<Manifesto />} />
+              <Route path="/programs" element={<Programs />} />
+              <Route path="/impact" element={<Impact />} />
+              <Route path="/stories" element={<Stories />} />
+              <Route path="/stories/:id" element={<StoryDetail />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/volunteer" element={<Volunteer />} />
+              <Route path="/donate" element={<Donate />} />
+              <Route path="/gallery" element={<Gallery />} />
+              <Route path="/centers" element={<Centers />} />
+              <Route path="/events" element={<Events />} />
+              <Route path="/centers/narsa" element={<CenterNarsa />} />
+              <Route path="/centers/nasra" element={<CenterNarsa />} />
+              <Route path="/centers/gama" element={<CenterGama />} />
+              <Route path="/centers/midnapore" element={<CenterMidnapore />} />
+              <Route path="/centers/:id" element={<CenterDetail />} />
 
-                {/* Admin Management Routes */}
-                <Route path="/admin/login" element={<AdminLogin />} />
-                <Route
-                  path="/admin"
-                  element={
-                    <AdminRoute>
-                      <AdminDashboard />
-                    </AdminRoute>
-                  }
-                />
+              {/* Admin Management Routes */}
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route
+                path="/admin"
+                element={
+                  <AdminRoute>
+                    <AdminDashboard />
+                  </AdminRoute>
+                }
+              />
 
-                {/* Catch-all 404 Route */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </CMSProvider>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
+              {/* Catch-all 404 Route */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </CMSProvider>
+    </AuthProvider>
+  </TooltipProvider>
 );
 
 export default App;

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { centersData as fallbackCenters } from "@/data/centers";
 import { useCMS } from "@/context/CMSContext";
+import { safeHref } from "@/lib/sanitize";
 
 const Centers = () => {
   const { centers: dynamicCenters, siteContent } = useCMS();
@@ -43,7 +44,9 @@ const Centers = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-primary/5 p-8 rounded-huge">
-                  <div className="text-4xl font-black text-primary-dark mb-2">0{centers.length}</div>
+                  <div className="text-4xl font-black text-primary-dark mb-2">
+                    {String(centers.length).padStart(2, "0")}
+                  </div>
                   <div className="text-[10px] font-black uppercase tracking-widest text-secondary/40">{cp.activeCentersLabel}</div>
                 </div>
                 <div className="bg-secondary/5 p-8 rounded-huge translate-y-8">
@@ -62,7 +65,8 @@ const Centers = () => {
               {centers.map((center, index) => (
                 <div
                   key={center.id}
-                  className={`flex flex-col lg:flex-row items-center gap-12 lg:gap-24 ${index % 2 !== 0 ? 'lg:flex-row-reverse' : ''}`}
+                  id={center.id}
+                  className={`flex flex-col lg:flex-row items-center gap-12 lg:gap-24 scroll-mt-28 ${index % 2 !== 0 ? 'lg:flex-row-reverse' : ''}`}
                 >
                   <div className="w-full lg:w-1/2 relative group">
                     <div className="relative overflow-hidden rounded-huge aspect-[4/3]">
@@ -111,7 +115,7 @@ const Centers = () => {
                     </div>
 
                     <Button variant="link" className="p-0 h-auto text-[11px] font-black uppercase tracking-[0.2em] gap-3 text-primary hover:text-primary-dark transition-all group" asChild>
-                      <Link to={center.route}>
+                      <Link to={safeHref(center.route, { fallback: `/centers/${center.id}` })}>
                         Explore Center <ArrowRight size={16} className="group-hover:translate-x-2 transition-transform" />
                       </Link>
                     </Button>
@@ -135,12 +139,12 @@ const Centers = () => {
               </p>
               <div className="flex flex-col sm:flex-row gap-6 justify-center">
                 <Button size="huge" className="bg-secondary text-white font-black uppercase tracking-widest text-[11px] px-12 py-6 h-auto rounded-full shadow-2xl hover:bg-secondary/90 transition-all" asChild>
-                  <Link to={cp.ctaPrimaryHref}>
+                  <Link to={safeHref(cp.ctaPrimaryHref, { fallback: "/contact" })}>
                     {cp.ctaPrimaryText}
                   </Link>
                 </Button>
                 <Button size="huge" variant="outline" className="border-secondary/10 text-secondary font-black uppercase tracking-widest text-[11px] px-12 py-6 h-auto rounded-full hover:bg-secondary/5 transition-all" asChild>
-                  <Link to={cp.ctaSecondaryHref}>
+                  <Link to={safeHref(cp.ctaSecondaryHref, { fallback: "/volunteer" })}>
                     {cp.ctaSecondaryText}
                   </Link>
                 </Button>

@@ -26,6 +26,7 @@ import {
   AdminImageUploadField,
   AdminPageHeader,
 } from "./AdminUI";
+import { safeAssetUrl } from "@/lib/sanitize";
 
 export const TeamTab: React.FC = () => {
   const { teamMembers, addTeamMember, updateTeamMember, deleteTeamMember } = useCMS();
@@ -39,15 +40,14 @@ export const TeamTab: React.FC = () => {
   const [category, setCategory] = useState("Leadership");
   const [image, setImage] = useState("");
   const [bio, setBio] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleOpenAddModal = () => {
     setEditingMember(null);
     setName("");
     setRole("Director / Mentor");
     setCategory("Leadership");
-    setImage(
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=1064&auto=format&fit=crop"
-    );
+    setImage("");
     setBio("");
     setIsModalOpen(true);
   };
@@ -69,24 +69,29 @@ export const TeamTab: React.FC = () => {
       return;
     }
 
-    if (editingMember) {
-      await updateTeamMember(editingMember.id, {
-        name: name.trim(),
-        role: role.trim(),
-        category,
-        image: image.trim(),
-        bio: bio.trim(),
-      });
-    } else {
-      await addTeamMember({
-        name: name.trim(),
-        role: role.trim(),
-        category,
-        image: image.trim(),
-        bio: bio.trim(),
-      });
+    setIsSaving(true);
+    try {
+      const ok = editingMember
+        ? await updateTeamMember(editingMember.id, {
+            name: name.trim(),
+            role: role.trim(),
+            category,
+            image: image.trim(),
+            bio: bio.trim(),
+          })
+        : await addTeamMember({
+            name: name.trim(),
+            role: role.trim(),
+            category,
+            image: image.trim(),
+            bio: bio.trim(),
+          });
+      if (ok) {
+        setIsModalOpen(false);
+      }
+    } finally {
+      setIsSaving(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = async () => {
@@ -117,12 +122,18 @@ export const TeamTab: React.FC = () => {
           >
             <div className="p-5">
               <div className="flex items-start gap-3.5 mb-3.5">
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-full object-cover"
-                  />
+                <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200 flex items-center justify-center">
+                  {safeAssetUrl(member.image, { allowImageDataUrl: true }) ? (
+                    <img
+                      src={safeAssetUrl(member.image, { allowImageDataUrl: true })}
+                      alt={member.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-sm font-semibold text-slate-500">
+                      {member.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-primary-dark border border-emerald-200/80 mb-1.5">
@@ -250,9 +261,9 @@ export const TeamTab: React.FC = () => {
               >
                 Cancel
               </Button>
-              <Button type="submit" className={ADMIN_BTN_PRIMARY}>
+              <Button type="submit" disabled={isSaving} className={ADMIN_BTN_PRIMARY}>
                 <Check className="w-4 h-4 stroke-[2]" />
-                <span>{editingMember ? "Save Changes" : "Add Member"}</span>
+                <span>{isSaving ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</span>
               </Button>
             </DialogFooter>
           </form>

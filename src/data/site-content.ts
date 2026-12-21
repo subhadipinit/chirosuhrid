@@ -5,6 +5,7 @@ import donateImage from "@/assets/donate.jpeg";
 import gamaImage from "@/assets/gama.jpeg";
 import heroIllustration from "@/assets/hero-illustration.jpg";
 import sugyanHero from "@/assets/sugyan-hero.png";
+import type { GallerySlideshowItem } from "./gallery";
 
 export interface PageBannerContent {
   title: string;
@@ -206,6 +207,7 @@ export interface SiteContent {
     hero: PageBannerContent;
     lightboxSubtitle: string;
     albums: string[];
+    slideshowPhotos: GallerySlideshowItem[];
   };
   volunteerPage: {
     hero: PageBannerContent;
@@ -712,6 +714,7 @@ export const defaultSiteContent: SiteContent = {
       "PATHACHAKRA",
       "SMARAN MANAN",
     ],
+    slideshowPhotos: [],
   },
   volunteerPage: {
     hero: {
@@ -897,9 +900,9 @@ export const defaultSiteContent: SiteContent = {
     regionalEyebrow: "LOCAL IMPACT",
     regionalTitle: "Regional Presence",
     offices: [
-      { city: "Narsa", address: "Sabang, Paschim Medinipur", phone: "+91 98765 43210" },
-      { city: "Gama", address: "Narayangarh, Paschim Medinipur", phone: "+91 98765 43211" },
-      { city: "Midnapore", address: "Paschim Medinipur", phone: "+91 98765 43212" },
+      { city: "Narsa", address: "Sabang, Paschim Medinipur", phone: "+91 97327 34055" },
+      { city: "Gama", address: "Narayangarh, Paschim Medinipur", phone: "+91 97327 34055" },
+      { city: "Midnapore", address: "Paschim Medinipur", phone: "+91 97327 34055" },
     ],
     mapEmbedUrl:
       "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3682.0790883797845!2d88.43123057407121!3d22.650839679436096!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39f89e523adb66f1%3A0x9ab71a877ebcfa2e!2sPulin%20Ave%2C%20Manikpur%2C%20Rajbari%2C%20Dum%20Dum%2C%20West%20Bengal%20700081!5e0!3m2!1sen!2sin!4v1776758702056!5m2!1sen!2sin",
@@ -932,10 +935,10 @@ export const defaultSiteContent: SiteContent = {
     footerSupportLinkText: "Support Our Mission",
     footerBadgeText: "",
     socialLinks: {
-      facebook: "https://facebook.com",
-      instagram: "https://instagram.com",
-      linkedin: "https://linkedin.com",
-      twitter: "https://x.com",
+      facebook: "",
+      instagram: "",
+      linkedin: "",
+      twitter: "",
     },
   },
 };

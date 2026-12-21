@@ -34,6 +34,7 @@ export const TestimonialsTab: React.FC = () => {
   const [author, setAuthor] = useState("");
   const [role, setRole] = useState("");
   const [category, setCategory] = useState("Education");
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleOpenAddModal = () => {
     setEditingTestimonial(null);
@@ -60,22 +61,27 @@ export const TestimonialsTab: React.FC = () => {
       return;
     }
 
-    if (editingTestimonial) {
-      await updateTestimonial(editingTestimonial.id, {
-        quote: quote.trim(),
-        author: author.trim(),
-        role: role.trim(),
-        category,
-      });
-    } else {
-      await addTestimonial({
-        quote: quote.trim(),
-        author: author.trim(),
-        role: role.trim(),
-        category,
-      });
+    setIsSaving(true);
+    try {
+      const ok = editingTestimonial
+        ? await updateTestimonial(editingTestimonial.id, {
+            quote: quote.trim(),
+            author: author.trim(),
+            role: role.trim(),
+            category,
+          })
+        : await addTestimonial({
+            quote: quote.trim(),
+            author: author.trim(),
+            role: role.trim(),
+            category,
+          });
+      if (ok) {
+        setIsModalOpen(false);
+      }
+    } finally {
+      setIsSaving(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = async () => {
@@ -227,9 +233,9 @@ export const TestimonialsTab: React.FC = () => {
               >
                 Cancel
               </Button>
-              <Button type="submit" className={ADMIN_BTN_PRIMARY}>
+              <Button type="submit" disabled={isSaving} className={ADMIN_BTN_PRIMARY}>
                 <Check className="w-4 h-4 stroke-[2]" />
-                <span>{editingTestimonial ? "Save Changes" : "Save Quote"}</span>
+                <span>{isSaving ? "Saving..." : editingTestimonial ? "Save Changes" : "Save Quote"}</span>
               </Button>
             </DialogFooter>
           </form>

@@ -76,8 +76,11 @@ export const HomepageHeroTab: React.FC = () => {
     }
 
     setIsSaving(true);
-    await updateHomepageHero(formData);
-    setIsSaving(false);
+    try {
+      await updateHomepageHero(formData);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleConfirmReset = async () => {

@@ -1,24 +1,35 @@
 import React, { useEffect, useState } from "react";
 import { useCMS } from "@/context/CMSContext";
+import { safeAssetUrl } from "@/lib/sanitize";
+
+const PRELOADER_SESSION_KEY = "suhrid_preloader_seen";
 
 export const Preloader: React.FC = () => {
   const { siteSettings } = useCMS();
-  const [progress, setProgress] = useState(25);
+  const [progress, setProgress] = useState(50);
   const [isExiting, setIsExiting] = useState(false);
-  const [isDone, setIsDone] = useState(false);
+  const [isDone, setIsDone] = useState(() => {
+    try {
+      return sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1" || document.readyState === "complete";
+    } catch {
+      return false;
+    }
+  });
 
-  const logoSrc = siteSettings.siteLogo || "/logo.png";
+  const logoSrc =
+    safeAssetUrl(siteSettings.siteLogo, { allowImageDataUrl: true, fallback: "/logo.png" }) ||
+    "/logo.png";
 
   useEffect(() => {
+    if (isDone) return;
+
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
-    const minMs = reduced ? 100 : 480;
-    const maxMs = reduced ? 200 : 950;
+    const maxMs = reduced ? 80 : 250;
     const start = performance.now();
     let rafId = 0;
-    let exitTimer: number | undefined;
     let doneTimer: number | undefined;
     let startedExit = false;
 
@@ -26,19 +37,22 @@ export const Preloader: React.FC = () => {
       if (startedExit) return;
       startedExit = true;
       setProgress(100);
-      exitTimer = window.setTimeout(() => {
-        setIsExiting(true);
-        doneTimer = window.setTimeout(() => setIsDone(true), reduced ? 80 : 320);
-      }, reduced ? 20 : 120);
+      try {
+        sessionStorage.setItem(PRELOADER_SESSION_KEY, "1");
+      } catch {
+        // Ignore storage errors
+      }
+      setIsExiting(true);
+      doneTimer = window.setTimeout(() => setIsDone(true), reduced ? 40 : 180);
     };
 
     const tick = (now: number) => {
       const elapsed = now - start;
       const ready = document.readyState === "complete";
-      const pct = Math.min(ready ? 100 : 85, Math.round(25 + (elapsed / minMs) * 75));
+      const pct = Math.min(ready ? 100 : 90, Math.round(50 + (elapsed / maxMs) * 50));
       setProgress(pct);
 
-      if ((elapsed >= minMs && ready) || elapsed >= maxMs) {
+      if (ready || elapsed >= maxMs) {
         dismiss();
         return;
       }
@@ -51,10 +65,9 @@ export const Preloader: React.FC = () => {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("load", dismiss);
-      if (exitTimer) window.clearTimeout(exitTimer);
       if (doneTimer) window.clearTimeout(doneTimer);
     };
-  }, []);
+  }, [isDone]);
 
   if (isDone) return null;
 
@@ -62,7 +75,7 @@ export const Preloader: React.FC = () => {
     <div
       role="status"
       aria-label="Loading"
-      className={`fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center transition-opacity duration-300 ease-out ${
+      className={`fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center transition-opacity duration-200 ease-out ${
         isExiting ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
