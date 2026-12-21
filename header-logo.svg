@@ -1,0 +1,25 @@
+<svg width="206" height="56" viewBox="0 0 206 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chirosuhrid Foundation">
+  <!-- Emblem Crest -->
+  <g transform="translate(2 5) scale(0.46)">
+    <circle cx="50" cy="50" r="45.5" fill="#FFFFFF" stroke="#F28C18" stroke-width="4"/>
+    <g transform="translate(50 50) scale(0.95) translate(-50 -50)">
+      <path d="M32 57.5 C31.8 49.5 32.8 43 35.2 38" stroke="#7C3AED" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="37.2" cy="31.5" r="3.1" stroke="#7C3AED" stroke-width="2.8"/>
+      <path d="M36 57.5 C36.2 48.5 39.2 41.5 43.2 39 C47 43.5 45.2 53 36.8 57.5 Z" stroke="#16A34A" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M17.5 55.5 C19.5 51.2 23 51.5 25 56 C27 60.5 29.8 60.5 32 57.5" stroke="#DC2626" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M38 64 C42.8 58 51.2 57 55 60.5 C57 63.8 53 67.5 47 66.8" stroke="#EAB308" stroke-width="3.1" stroke-linecap="round"/>
+      <path d="M69.2 22.8 C66.2 15.8 56.5 15.8 53.2 22.3 C50 28.8 50.8 38.5 54.8 47.2 C56.2 50.2 57.2 52.8 57.6 54.8" stroke="#EC4899" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M57.6 54.8 C50 51 41.5 52 36.5 57.5" stroke="#EC4899" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M57.6 54.8 C64 58.8 64.5 68.5 56 72 C47.5 75.5 38.2 72.5 34.5 66.2" stroke="#EC4899" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M69.5 24.4 C67.2 26.4 64.8 26.8 63 24.8 C61 22.8 57.8 23.8 57 27.5 C55.8 33.8 58.2 43.2 63.2 51.2 C68.5 59.5 68.2 69 60.8 74 C52.2 79.5 37 79.2 26.2 72.5 C19.8 68 17 61.5 17.5 55.5" stroke="#0EA5E9" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M69.4 23.4 C71.2 24.8 72.5 26.4 72.8 27.8 L69.5 29" stroke="#BE185D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64.4 28.2 L69.8 34.6 L70.8 29.2 Z" stroke="#BE185D" stroke-width="2.3" stroke-linejoin="round" fill="#FCE7F3"/>
+      <circle cx="64.5" cy="21.6" r="1.9" fill="#2563EB"/>
+      <path d="M19.5 74.5 C28 71.8 37 79 49 79 C61 79 69 72.8 80.5 75.2" stroke="#2563EB" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M24 81.2 C33.5 83.6 42.5 79.8 52 81.8 C61 83.6 69 80 77 81.5" stroke="#2563EB" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- Wordmark -->
+  <text x="58" y="29" fill="#111827" font-family="'Poppins', 'Segoe UI', Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="-0.4">Chirosuhrid</text>
+  <text x="59" y="43" fill="#065F46" font-family="'Inter', 'Segoe UI', Arial, sans-serif" font-size="10.2" font-weight="600" letter-spacing="2.8">FOUNDATION</text>
+</svg>
